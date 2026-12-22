@@ -1,0 +1,41 @@
+#!/bin/bash
+# BGM（魔王魂）と効果音（効果音ラボ）を取り直す。使い方: fetch_audio.sh <作業フォルダ>
+# 素材そのものは再配布になるため、このリポジトリには入れない。
+set -u
+W="${1:?作業フォルダを指定}"; mkdir -p "$W/bgm" "$W/se"
+for s in cyber29 cyber45 cyber19 cyber34 orchestra21 orchestra26 piano24 piano31 piano22 fantasy05 fantasy06 fantasy07 fantasy12 fantasy13 acoustic30; do
+  n=bgm_$s; [ -s "$W/bgm/$n.mp3" ] || curl -sL --max-time 60 -e "https://maou.audio/$n/" -o "$W/bgm/$n.mp3" "https://maou.audio/dl/$n/maou_$n.mp3"
+done
+while read -r p o; do
+  [ -s "$W/se/$o.mp3" ] || curl -s --max-time 30 -e "https://soundeffect-lab.info/sound/${p%%/*}/" -o "$W/se/$o.mp3" "https://soundeffect-lab.info/sound/${p%%/*}/mp3/${p#*/}.mp3"
+done <<'L'
+anime/drum-roll1 drumroll
+anime/roll-finish1 rollfin
+anime/jajean1 jajean
+anime/doon1 doon
+anime/sceneswitch1 scene
+anime/text-impact1 impact
+anime/horror-text1 horror
+anime/pico-pico-hammer1 pico
+anime/typewriter-1 type
+button/decision1 dec
+button/cursor1 cur
+anime/shock1 shock
+anime/stupid3 stupid
+anime/tsukkomi-1 tsukkomi
+anime/question1 question
+anime/correct1 correct
+anime/incorrect1 incorrect
+anime/kira1 kira
+anime/despair1 despair
+anime/recollection1 recollect
+anime/approaching-fear1 fearapp
+anime/slide1 slide
+anime/item-get1 itemget
+anime/cute-sad1 cutesad
+anime/spotlight1 spotlight
+anime/amount-display1 amount
+anime/teardrop1 tear
+environment/sea-storm1 seastorm
+L
+file "$W"/bgm/*.mp3 "$W"/se/*.mp3 | grep -v Audio && echo "上のファイルは音声ではない（取得失敗）" || echo "音素材OK"
