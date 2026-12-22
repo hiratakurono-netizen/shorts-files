@@ -115,7 +115,7 @@ class FX:
         for t, a in s.by('zombies'):
             n = int(a or 4); end = min([e for e in ends if e > t] or [t + 30]); ks = [k for k, _ in kills if t < k < end]
             for i in range(n):
-                s.zs.append(dict(t=t + i * .55, x0=G['PX'] - 330 - i * 60, i=i, end=end, kill=ks[n - 1 - i] if n - 1 - i < len(ks) and False else None, sp=135 - i * 8))
+                s.zs.append(dict(t=t + i * .55, x0=G['PX'] - 330 - i * 60, i=i, end=end, kill=None, sp=135 - i * 8))
             # 一番前にいるもの（先に出たもの）から順に倒れる
             for z, k in zip(s.zs[-n:], ks): z['kill'] = k + .16
     def g(s, k, f):
@@ -142,8 +142,8 @@ class FX:
         s.b(out, a, (s.G['W'] - a.shape[1]) // 2, int(150 - 30 * (1 - p)), max(0, al))
     def mid(s, out, t):
         G = s.G
-        for t0, _ in s.by('scorch'):
-            if t0 <= t < t0 + 6:
+        for t0, ve in s.by('scorch'):  # 画像が切り替わったら消える
+            if t0 <= t < min(t0 + 6, float(ve)):
                 a = s.g('burn', lambda: burn(210)); s.b(out, a, G['PX'] + G['PW'] // 2 - 210, G['PY'] + 170, min(1, (t0 + 6 - t) / .6))
         clip = out.copy() if any(z['t'] <= t < z['end'] for z in s.zs) else None
         if clip is None: return

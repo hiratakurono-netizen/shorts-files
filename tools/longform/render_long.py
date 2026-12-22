@@ -377,6 +377,10 @@ for it in items:
     for c in it['cues']:
         if c.startswith('fx:'):
             q = c[3:].split('@'); _ev.append((_at(it, q[1] if len(q) > 1 else '0'), q[0], q[2] if len(q) > 2 else ''))
+def _vis_end(t):  # いまの画像が次に切り替わる時刻
+    cur = [it for it in items if it['t0'] <= t][-1]['st']['visual']
+    return next((it['t0'] for it in items if it['t0'] > t and it['st']['visual'] != cur), TOTAL)
+_ev = [(t, n, str(_vis_end(t))) if n == 'scorch' else (t, n, a) for t, n, a in _ev]
 FXS = fxm.FX(_ev, blend, dict(ZX=ZX, ZH=ZH, W=W, H=H, PX=PX, PY=PY, PW=PW, PH=PH, F=F, to_bgra=to_bgra)) if _ev else None
 
 SR = 48000
