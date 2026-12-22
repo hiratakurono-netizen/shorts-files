@@ -27,7 +27,7 @@ B='''# タイトル
 ・電ファミニコゲーマー『ペルソナ6』発表 https://news.denfaminicogamer.jp/news/260608d
 ・AUTOMATON『ペルソナ6』発表 https://automaton-media.com/articles/newsjp/20260608-448122/
 ・セガ『ペルソナ4 リバイバル』『ペルソナ6』Switch 2版 https://www.sega.co.jp/release/260910_1.html
-・サイガナック The Game Awards 2026の映像 https://saiganak.com/ja/news/persona6-latest-trailer-dec2026/amp/
+・Saiga NAK The Game Awards 2026の映像 https://saiganak.com/ja/news/persona6-latest-trailer-dec2026/amp/
 ・AUTOMATON『ペルソナ3 リロード』100万本 https://automaton-media.com/articles/newsjp/20240208-281907/
 ・電ファミニコゲーマー『ペルソナ3 リロード』300万本 https://news.denfaminicogamer.jp/news/2606262m
 ・ファミ通『ペルソナ5』320万本・シリーズ1,110万本 https://www.famitsu.com/news/201912/03188234.html
