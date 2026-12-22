@@ -119,7 +119,8 @@ def wrap(segs, font, maxw):
         lines[-1].append((ch, c)); wcur += cw
     return lines
 
-BRK = set('、。！？」』）はがをにとのでもへや…')
+BRK = set('、。！？」』）はがをにとので…')
+PUNC = set('、。！？」』）…')
 def wrap_bal(segs, font, maxw, nmax=3, strict=False):
     if any(ch == '^' for ch, _ in segs):
         out = [[]]
@@ -137,9 +138,16 @@ def wrap_bal(segs, font, maxw, nmax=3, strict=False):
         for j, (ch, _) in enumerate(rest):
             acc += font.getlength(ch)
             if acc > maxw: break
-            if ch in BRK and j + 1 < len(rest) and rest[j + 1][0] not in KINSOKU:
-                sc = abs(acc - target)
-                if best is None or sc < best[0]: best = (sc, j + 1)
+            if j + 1 < len(rest) and rest[j + 1][0] not in KINSOKU:
+                nx = rest[j + 1][0]
+                hira = lambda c: '\u3041' <= c <= '\u309f'
+                pen = None
+                if ch in PUNC and not (ch in '」』）' and nx in 'はもがをとにのでよっ'): pen = 0
+                elif ch in BRK and not hira(nx) and nx not in 'ー': pen = 0.22 * maxw
+                elif hira(ch) and not hira(nx) and nx not in 'ー・': pen = 0.32 * maxw
+                if pen is not None:
+                    sc = abs(acc - target) + pen
+                    if best is None or sc < best[0]: best = (sc, j + 1)
         if best is None:
             return None if strict else wrap(segs, font, maxw)
         lines.append(rest[:best[1]]); rest = rest[best[1]:]
@@ -164,7 +172,7 @@ def subtitle(it):
     d.text((42, 10), nm, font=F(30), fill=(255, 255, 255))
     segs = parse_emph(it['text'])
     lines = None
-    for px in (50, 46, 42):
+    for px in (50, 46, 42, 39):
         lines = wrap_bal(segs, F(px), BW - 60, 2, strict=True)
         if lines: break
     if not lines:
@@ -207,7 +215,7 @@ def card_img(big, small):
     d.rectangle((0, PH // 2 + 162, PW, PH // 2 + 170), fill=(170, 30, 40))
     segs = parse_emph(big)
     for px in (112, 96, 84, 72, 62):
-        lines = wrap_bal(segs, F(px), PW - 120, 2)
+        lines = wrap_bal(segs, F(px), PW - 320, 2)
         if len(lines) <= 2 and (len(lines) == 1 or px <= 84): break
     lh = int(px * 1.2)
     f2 = F(46, True)
@@ -308,7 +316,7 @@ MIMG = {}
 for e in ['normal', 'angry', 'shock', 'trouble', 'smile']:
     for m in 'oc':
         im = Image.open(f'met/{e}_{m}.png'); s = ZH / im.height
-        im = im.resize((int(im.width * s), ZH), Image.LANCZOS)
+        im = im.resize((int(im.width * s), ZH), Image.LANCZOS).transpose(Image.FLIP_LEFT_RIGHT)
         MIMG[(e, m)] = to_bgra(im)
 
 def metan_icon(active):
