@@ -1,0 +1,460 @@
+# 16:9 長尺レンダラ（参考動画風レイアウト）
+import json, os, re, sys, math, subprocess, wave, importlib.util
+import numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+W, H, FPS = 1920, 1080, 30
+FB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc'
+FBo = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+_fc = {}
+def F(px, bold=False):
+    k = (px, bold)
+    if k not in _fc: _fc[k] = ImageFont.truetype(FBo if bold else FB, px, index=0)
+    return _fc[k]
+
+spec = importlib.util.spec_from_file_location('sc', 'script_re.py')
+sc = importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
+L = sc.L
+durs = json.load(open('work/voice_durs.json'))
+PREVIEW = os.environ.get('PREVIEW')  # "i,j,..." で静止画プレビュー
+RANGE = os.environ.get('RANGE')      # "a-b" で部分レンダリング
+
+PX, PY, PW, PH = 40, 106, 1300, 731     # メインパネル
+BX, BY, BW, BH = 210, 884, 1180, 180    # 字幕帯
+COL = {'Z': (120, 200, 60), 'M': (235, 90, 150), 'N': (120, 130, 150), 'Q': (210, 165, 50)}
+NAME = {'Z': 'ずんだもん', 'M': '四国めたん', 'N': 'ナレーション', 'Q': '発言の要旨'}
+BGMF = {'watch': 'bgm/bgm_cyber29.mp3', 'calm': 'bgm/bgm_cyber45.mp3', 'trap': 'bgm/bgm_cyber19.mp3',
+        'dark': 'bgm/bgm_cyber34.mp3', 'emo': 'bgm/bgm_piano24.mp3'}
+
+# ---------- タイムライン ----------
+GAP = 0.32
+items = []
+t = 0.0
+for i, row in enumerate(L):
+    cues = row[3:]
+    pre = 1.3 if any(c.startswith('chap:') and not c.startswith('chap:0|') for c in cues) else 0.0
+    d = durs[i]['dur']
+    items.append({'i': i, 'who': row[0], 'expr': row[1], 'text': row[2], 'cues': cues, 't0': t, 'vs': t + pre, 'dur': d})
+    t += pre + d + GAP
+TOTAL = t + 2.0
+NF = int(TOTAL * FPS)
+print('total sec', round(TOTAL, 1), 'frames', NF, flush=True)
+
+# ---------- 状態の展開 ----------
+state = {'visual': ('none', None), 'year': '', 'chap': ('', ''), 'save': None, 'zexpr': 'normal', 'bgm': None}
+for it in items:
+    vis_changed = False
+    for c in it['cues']:
+        k, _, v = c.partition(':')
+        if k == 'img': state['visual'] = ('img', tuple(v.split('|'))); vis_changed = True
+        elif k == 'card': state['visual'] = ('card', tuple(v.split('|'))); vis_changed = True
+        elif k == 'quote': state['visual'] = ('quote', tuple(v.split('|'))); vis_changed = True
+        elif k == 'clear': state['visual'] = ('none', None); vis_changed = True
+        elif k == 'year': state['year'] = v
+        elif k == 'chap':
+            n, title = v.split('|'); state['chap'] = (n, title); state['zexpr'] = 'normal'
+        elif k == 'save': state['save'] = None if v == 'hide' else v
+        elif k == 'bgm': state['bgm'] = v
+    state['zexpr'] = (it['expr'] or 'normal') if it['who'] == 'Z' else 'normal'
+    it['st'] = {k: v for k, v in state.items()}
+    it['vis_changed'] = vis_changed
+    it['chapcard'] = next((c[5:] for c in it['cues'] if c.startswith('chap:') and not c.startswith('chap:0|')), None)
+
+# ---------- 描画部品 ----------
+def bg_base():
+    y = np.linspace(0, 1, H)[:, None]; x = np.linspace(0, 1, W)[None, :]
+    r = 14 + 22 * y * (1 - x * 0.5); g = 12 + 6 * y; b = 22 + 10 * (1 - y)
+    a = np.stack([np.broadcast_to(c, (H, W)) for c in (b, g, r)], -1).astype(np.uint8)  # BGR
+    # 斜めのうっすら線
+    for k in range(-H, W, 48): cv2.line(a, (k, 0), (k + H, H), (30, 22, 30), 1, cv2.LINE_AA)
+    return a
+BG = bg_base()
+
+def rr(d, box, r, fill, outline=None, width=1):
+    d.rounded_rectangle(box, r, fill=fill, outline=outline, width=width)
+
+def to_bgra(im):  # PIL RGBA -> np BGRA
+    a = np.array(im.convert('RGBA')); return a[:, :, [2, 1, 0, 3]]
+
+def blend(dst, src, x, y, alpha=1.0):
+    h, w = src.shape[:2]
+    x0, y0 = max(x, 0), max(y, 0); x1, y1 = min(x + w, W), min(y + h, H)
+    if x1 <= x0 or y1 <= y0: return
+    s = src[y0 - y:y1 - y, x0 - x:x1 - x]
+    if s.shape[2] == 4:
+        a = s[:, :, 3:4].astype(np.uint16) * int(alpha * 256) >> 8
+        d = dst[y0:y1, x0:x1]
+        d[:] = ((s[:, :, :3].astype(np.uint16) * a + d.astype(np.uint16) * (255 - a)) // 255).astype(np.uint8)
+    else:
+        if alpha >= 0.999: dst[y0:y1, x0:x1] = s
+        else: dst[y0:y1, x0:x1] = cv2.addWeighted(s, alpha, dst[y0:y1, x0:x1], 1 - alpha, 0)
+
+def parse_emph(text):
+    segs = []; cur = 'w'
+    for ch in text:
+        if ch == '【': cur = 'y'; continue
+        if ch == '】': cur = 'w'; continue
+        if ch == '《': cur = 'r'; continue
+        if ch == '》': cur = 'w'; continue
+        segs.append((ch, cur))
+    return segs
+
+ECOL = {'w': (255, 255, 255), 'y': (255, 222, 60), 'r': (255, 85, 85)}
+KINSOKU = set('、。！？」』）…ー・，．!?')
+
+def wrap(segs, font, maxw):
+    lines = [[]]; wcur = 0
+    for ch, c in segs:
+        cw = font.getlength(ch)
+        if wcur + cw > maxw and lines[-1] and ch not in KINSOKU:
+            lines.append([]); wcur = 0
+        lines[-1].append((ch, c)); wcur += cw
+    return lines
+
+BRK = set('、。！？」』）はがをにとのでもへや…')
+def wrap_bal(segs, font, maxw, nmax=3):
+    if any(ch == '^' for ch, _ in segs):
+        out = [[]]
+        for ch, c in segs:
+            if ch == '^': out.append([])
+            else: out[-1].append((ch, c))
+        return out
+    tot = sum(font.getlength(ch) for ch, _ in segs)
+    if tot <= maxw: return [segs]
+    n = min(nmax, int(tot // maxw) + 1)
+    lines = []; rest = segs
+    for li in range(n - 1):
+        rw = sum(font.getlength(ch) for ch, _ in rest); target = rw / (n - li)
+        best = None; acc = 0
+        for j, (ch, _) in enumerate(rest):
+            acc += font.getlength(ch)
+            if acc > maxw: break
+            if ch in BRK and j + 1 < len(rest) and rest[j + 1][0] not in KINSOKU:
+                sc = abs(acc - target)
+                if best is None or sc < best[0]: best = (sc, j + 1)
+        if best is None:
+            return wrap(segs, font, maxw)
+        lines.append(rest[:best[1]]); rest = rest[best[1]:]
+    lines.append(rest)
+    if any(sum(font.getlength(ch) for ch, _ in ln) > maxw for ln in lines): return wrap(segs, font, maxw)
+    return lines
+
+def draw_rich(d, lines, font, x, y, lh, stroke=5, center_w=None):
+    for li, ln in enumerate(lines):
+        lw = sum(font.getlength(ch) for ch, _ in ln)
+        cx = x + ((center_w - lw) / 2 if center_w else 0)
+        for ch, c in ln:
+            d.text((cx, y + li * lh), ch, font=font, fill=ECOL[c], stroke_width=stroke, stroke_fill=(10, 10, 14))
+            cx += font.getlength(ch)
+
+def subtitle(it):
+    im = Image.new('RGBA', (BW, BH + 40), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    rr(d, (0, 30, BW, BH + 40), 18, (8, 8, 12, 236), outline=(*COL[it['who']], 255), width=3)
+    nm = NAME[it['who']]; f = F(30)
+    tw = f.getlength(nm)
+    rr(d, (24, 6, 24 + tw + 36, 56), 12, (*COL[it['who']], 255))
+    d.text((42, 10), nm, font=F(30), fill=(255, 255, 255))
+    segs = parse_emph(it['text'])
+    for px in (54, 48, 42):
+        lines = wrap_bal(segs, F(px), BW - 60, 2)
+        if len(lines) <= 2: break
+    lh = int(px * 1.32)
+    y0 = 30 + (BH + 10 - lh * len(lines)) // 2 + 4
+    draw_rich(d, lines, F(px), 30, y0, lh, stroke=4)
+    return to_bgra(im)
+
+_imgc = {}
+def load_img(p):
+    if p not in _imgc:
+        a = cv2.imread(p, cv2.IMREAD_COLOR)
+        h, w = a.shape[:2]
+        # パネル比率に合わせて中央トリミング（少し余裕を持たせる）
+        s = max(PW * 1.08 / w, PH * 1.08 / h)
+        a = cv2.resize(a, (int(w * s) + 1, int(h * s) + 1), interpolation=cv2.INTER_AREA)
+        _imgc[p] = a
+    return _imgc[p]
+
+def caption_bar(cap):
+    im = Image.new('RGBA', (PW, 46), (0, 0, 0, 170)); d = ImageDraw.Draw(im)
+    d.text((16, 7), cap, font=F(24, True), fill=(235, 235, 235))
+    c = '© CAPCOM'; d.text((PW - 16 - F(24).getlength(c), 7), c, font=F(24), fill=(255, 255, 255))
+    return to_bgra(im)
+
+def panel_frame():
+    im = Image.new('RGBA', (PW + 12, PH + 12), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, PW + 11, PH + 11), outline=(150, 30, 40, 255), width=6)
+    return to_bgra(im)
+PFRAME = panel_frame()
+
+def card_img(big, small):
+    im = Image.new('RGB', (PW, PH), (16, 10, 14)); d = ImageDraw.Draw(im)
+    for k in range(0, PW, 6): d.line((k, 0, k, PH), fill=(20, 12, 17))
+    d.rectangle((0, PH // 2 - 170, PW, PH // 2 + 170), fill=(28, 10, 16))
+    d.rectangle((0, PH // 2 - 170, PW, PH // 2 - 162), fill=(170, 30, 40))
+    d.rectangle((0, PH // 2 + 162, PW, PH // 2 + 170), fill=(170, 30, 40))
+    segs = parse_emph(big)
+    for px in (112, 96, 84, 72, 62):
+        lines = wrap_bal(segs, F(px), PW - 120, 2)
+        if len(lines) <= 2 and (len(lines) == 1 or px <= 84): break
+    lh = int(px * 1.2)
+    f2 = F(46, True)
+    sl = wrap_bal(parse_emph(small), f2, PW - 120, 2)
+    tot = lh * len(lines) + 24 + 58 * len(sl)
+    by = PH // 2 - tot // 2 - 8
+    # 大見出しは黄色を基本色に
+    lines = [[(ch, 'y' if c == 'w' else c) for ch, c in ln] for ln in lines]
+    draw_rich(d, lines, F(px), 0, by, lh, stroke=6, center_w=PW)
+    draw_rich(d, sl, f2, 0, by + lh * len(lines) + 24, 58, stroke=4, center_w=PW)
+    return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
+
+def quote_img(who, gist):
+    im = Image.new('RGB', (PW, PH), (14, 12, 10)); d = ImageDraw.Draw(im)
+    rr(d, (60, 90, PW - 60, PH - 90), 24, (30, 26, 18), outline=(200, 160, 60), width=4)
+    d.text((110, 50), '“', font=F(200), fill=(200, 160, 60))
+    segs = parse_emph(gist)
+    for px in (78, 68, 60):
+        lines = wrap_bal(segs, F(px), PW - 260, 3)
+        if len(lines) <= 3: break
+    lh = int(px * 1.3)
+    draw_rich(d, lines, F(px), 0, PH // 2 - 40 - lh * len(lines) // 2, lh, stroke=5, center_w=PW)
+    f2 = F(34, True)
+    wl = wrap(parse_emph(who), f2, PW - 220)
+    draw_rich(d, [[(c, 'y') for c, _ in ln] for ln in wl], f2, 0, PH - 200 - (len(wl) - 1) * 44, 44, stroke=3, center_w=PW)
+    d.text((PW - 420, PH - 140), '※発言の要旨（翻訳・要約）', font=F(26, True), fill=(200, 190, 170))
+    return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
+
+def none_img(chap):
+    im = Image.new('RGB', (PW, PH), (12, 10, 14)); d = ImageDraw.Draw(im)
+    t = 'CODE:Veronica'
+    d.text(((PW - F(150).getlength(t)) / 2, PH / 2 - 150), t, font=F(150), fill=(34, 20, 26))
+    t2 = '26年の記録'
+    d.text(((PW - F(70).getlength(t2)) / 2, PH / 2 + 30), t2, font=F(70), fill=(40, 24, 30))
+    if chap[1]:
+        t3 = chap[1]
+        f3 = F(52); d.text(((PW - f3.getlength(t3)) / 2, PH - 150), t3, font=f3, fill=(200, 200, 210), stroke_width=4, stroke_fill=(0, 0, 0))
+    return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
+
+def header(year, chap):
+    im = Image.new('RGBA', (W, 104), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    if year:
+        rr(d, (40, 18, 300, 98), 14, (170, 28, 38, 255))
+        d.text((60, 16), year, font=F(64), fill=(255, 255, 255))
+        d.text((60 + F(64).getlength(year) + 6, 46), '年', font=F(36), fill=(255, 230, 230))
+    if chap[1]:
+        n = chap[0]
+        lab = '' if n == '0' else ('第%s章' % n if n != '6' else '')
+        x = 320
+        if lab:
+            d.text((x, 20), lab, font=F(30), fill=(255, 210, 90)); x2 = x
+            d.text((x, 52), chap[1], font=F(38), fill=(240, 240, 245))
+        else:
+            d.text((x, 34), chap[1], font=F(42), fill=(240, 240, 245))
+    t = 'コード:ベロニカの26年'
+    d.text((W - 40 - F(30).getlength(t), 34), t, font=F(30), fill=(160, 150, 160))
+    return to_bgra(im)
+
+SAVE_TXT = {'show': ('SAVE 01', '輸送機の前／弾 3発', (90, 160, 230)),
+            'stuck': ('SAVE 01', '輸送機の前／弾 3発　詰み', (230, 70, 70)),
+            'new': ('SAVE 02', '弾をのこして保存！', (110, 200, 90)),
+            'delete': ('SAVE 01', '削除してやり直し', (160, 160, 160))}
+def save_badge(st):
+    t1, t2, c = SAVE_TXT[st]
+    im = Image.new('RGBA', (430, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    rr(d, (0, 0, 429, 119), 16, (10, 10, 16, 225), outline=(*c, 255), width=4)
+    rr(d, (18, 18, 98, 102), 10, (*c, 255))
+    rr(d, (32, 30, 84, 66), 6, (20, 24, 30, 255))
+    d.text((38, 70), 'MEM', font=F(18), fill=(255, 255, 255))
+    d.text((116, 12), t1, font=F(38), fill=(*c, 255))
+    d.text((116, 62), t2, font=F(32, True), fill=(255, 255, 255))
+    d.text((300, 16), '※創作', font=F(22, True), fill=(200, 200, 200))
+    return to_bgra(im)
+
+def chap_card(n, title):
+    im = Image.new('RGB', (W, H), (8, 6, 10)); d = ImageDraw.Draw(im)
+    ly = H // 2 + 110 if n in ('0', '6') else H // 2
+    d.rectangle((0, ly - 4, W, ly + 4), fill=(150, 26, 36))
+    lab = 'はじめに' if n == '0' else ('おわりに' if n == '6' else '第%s章' % n)
+    if n in ('0', '6'):
+        d.text(((W - F(120).getlength(lab)) / 2, H / 2 - 90), lab, font=F(120), fill=(255, 255, 255))
+    else:
+        d.text(((W - F(60).getlength(lab)) / 2, H / 2 - 150), lab, font=F(60), fill=(255, 210, 90))
+        f = F(92) if F(92).getlength(title) < W - 160 else F(72)
+        d.text(((W - f.getlength(title)) / 2, H / 2 + 40), title, font=f, fill=(255, 255, 255))
+    return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
+
+# キャラ
+ZH = 940
+ZIMG = {}
+for e in ['normal', 'happy', 'smug', 'shock', 'sad', 'think', 'point', 'angry']:
+    for m in 'oc':
+        im = Image.open(f'zun/{e}_{m}.png'); s = ZH / im.height
+        im = im.resize((int(im.width * s), ZH), Image.LANCZOS)
+        ZIMG[(e, m)] = to_bgra(im)
+ZX = 1396
+
+def metan_icon(active):
+    im = Image.new('RGBA', (170, 170), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    c = (235, 90, 150) if active else (120, 60, 90)
+    d.ellipse((4, 4, 166, 166), fill=(40, 16, 30, 255), outline=(*c, 255), width=6)
+    d.text((85 - F(34).getlength('めたん') / 2, 62), 'めたん', font=F(34), fill=(255, 255, 255) if active else (180, 160, 170))
+    return to_bgra(im)
+MET = {True: metan_icon(True), False: metan_icon(False)}
+
+# ---------- 音声 ----------
+SR = 48000
+def read_wav(p):
+    with wave.open(p) as w:
+        a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+        if w.getnchannels() == 2: a = a.reshape(-1, 2).mean(1)
+    return a
+def read_mp3(p):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True)
+    return np.frombuffer(r.stdout, np.float32)
+
+N = int(TOTAL * SR)
+voice = np.zeros(N, np.float32)
+spk_track = np.zeros(NF, np.int8)  # 0 無音 1 Z 2 M 3 N/Q
+rms = np.zeros(NF, np.float32)
+for it in items:
+    a = read_wav(f"work/voice/{it['i']:03d}.wav")
+    s0 = int(it['vs'] * SR); voice[s0:s0 + len(a)] += a[:max(0, N - s0)]
+    f0 = int(it['vs'] * FPS); f1 = int((it['vs'] + it['dur']) * FPS)
+    code = {'Z': 1, 'M': 2}.get(it['who'], 3)
+    spk_track[f0:f1] = code
+    for f in range(f0, min(f1, NF)):
+        seg = a[int((f / FPS - it['vs']) * SR):int(((f + 1) / FPS - it['vs']) * SR)]
+        rms[f] = float(np.sqrt(np.mean(seg ** 2))) if len(seg) else 0
+
+def build_audio(path):
+    se = np.zeros(N, np.float32); bgm = np.zeros(N, np.float32)
+    cache = {}
+    for it in items:
+        for c in it['cues']:
+            if c.startswith('se:'):
+                n = c[3:]
+                if n not in cache: cache[n] = read_mp3(f'se/{n}.mp3')
+                a = cache[n] * (0.38 if n not in ('drumroll', 'despair') else 0.3)
+                s0 = int(it['t0'] * SR); e = min(N, s0 + len(a)); se[s0:e] += a[:e - s0]
+    # BGM 区間
+    segs = []; cur = None
+    for it in items:
+        b = it['st']['bgm']
+        if b != cur: segs.append([b, it['t0']]); cur = b
+    segs.append([None, TOTAL])
+    fade = int(1.5 * SR)
+    for (b, t0), (_, t1) in zip(segs, segs[1:]):
+        if not b: continue
+        src = read_mp3(BGMF[b]); s0 = int(t0 * SR); e = min(N, int(t1 * SR) + fade)
+        n = e - s0; rep = np.tile(src, n // len(src) + 1)[:n].copy()
+        env = np.ones(n, np.float32); k = min(fade, n // 2)
+        env[:k] = np.linspace(0, 1, k); env[-k:] = np.minimum(env[-k:], np.linspace(1, 0, k))
+        bgm[s0:e] += rep * env
+    # ダッキング
+    v = np.abs(voice); win = int(0.25 * SR)
+    sm = np.convolve(v, np.ones(win, np.float32) / win, 'same')
+    duck = np.where(sm > 0.01, 0.10, 0.17).astype(np.float32)
+    duck = np.convolve(duck, np.ones(int(0.2 * SR), np.float32) / int(0.2 * SR), 'same')
+    mix = voice * 1.0 + se + bgm * duck
+    mix = np.tanh(mix * 1.1) * 0.92
+    pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+
+# ---------- フレーム ----------
+cache = {}
+def get(key, fn):
+    if key not in cache:
+        if len(cache) > 60: cache.clear()
+        cache[key] = fn()
+    return cache[key]
+
+item_at = np.zeros(NF, np.int32)
+for k, it in enumerate(items):
+    item_at[int(it['t0'] * FPS):] = k
+vis_start = {}
+last = None
+for k, it in enumerate(items):
+    v = it['st']['visual']
+    if v != last: vis_start[k] = it['t0']; last = v
+    else: vis_start[k] = vis_start[k - 1]
+
+mouth = np.zeros(NF, bool); op = False
+for f in range(NF):
+    if rms[f] > 0.06: op = True
+    elif rms[f] < 0.03: op = False
+    mouth[f] = op and (f % 6 < 4)
+
+def frame(f):
+    k = item_at[f]; it = items[k]; st = it['st']; tsec = f / FPS
+    out = BG.copy()
+    # パネル
+    kind, val = st['visual']; vt = tsec - vis_start[k]
+    if kind == 'img':
+        src = load_img(val[0]); ih, iw = src.shape[:2]
+        z = 1.0 + 0.05 * min(vt / 8.0, 1.0)
+        sc = min(iw / (PW * 1.0), ih / (PH * 1.0))
+        cw, ch = int(PW * sc / z), int(PH * sc / z)
+        x0 = (iw - cw) // 2; y0 = (ih - ch) // 2
+        crop = cv2.resize(src[y0:y0 + ch, x0:x0 + cw], (PW, PH), interpolation=cv2.INTER_LINEAR)
+        p = min(vt / 0.35, 1.0); e = 1 - (1 - p) ** 3
+        blend(out, crop, PX + int((1 - e) * 80), PY, alpha=e)
+        blend(out, get(('cap', val[1]), lambda: caption_bar(val[1])), PX, PY + PH - 46)
+    elif kind == 'card':
+        im = get(('card', val), lambda: card_img(*val))
+        p = min(vt / 0.25, 1.0); e = 1 - (1 - p) ** 3
+        if e < 1:
+            s = 0.92 + 0.08 * e; tmp = cv2.resize(im, (int(PW * s), int(PH * s)))
+            blend(out, tmp, PX + (PW - tmp.shape[1]) // 2, PY + (PH - tmp.shape[0]) // 2, alpha=e)
+        else: blend(out, im, PX, PY)
+    elif kind == 'quote':
+        im = get(('q', val), lambda: quote_img(*val)); p = min(vt / 0.3, 1.0)
+        blend(out, im, PX, PY, alpha=p)
+    else:
+        im = get(('none', st['chap']), lambda: none_img(st['chap'])); blend(out, im, PX, PY)
+    blend(out, PFRAME, PX - 6, PY - 6)
+    blend(out, get(('hdr', st['year'], st['chap']), lambda: header(st['year'], st['chap'])), 0, 0)
+    if st['save'] and kind != 'quote':
+        blend(out, get(('save', st['save']), lambda: save_badge(st['save'])), PX + PW - 450, PY + 20)
+    # 字幕（話している間＋直後の間）
+    blend(out, get(('sub', k), lambda: subtitle(it)), BX, BY - 40)
+    # めたん
+    blend(out, MET[spk_track[f] == 2], 30, BY + 4)
+    # ずんだもん
+    talking = spk_track[f] == 1
+    ex = st['zexpr'] if (talking or it['who'] == 'Z') else st['zexpr']
+    m = 'o' if (talking and mouth[f]) else 'c'
+    zi = ZIMG[(ex, m)]
+    bob = int(6 * math.sin(tsec * 2.2)) + (int(4 * abs(math.sin(tsec * 9))) if talking else 0)
+    blend(out, zi, ZX + (524 - zi.shape[1]) // 2, H - ZH + 40 + bob)
+    # 章カード（フェード、点滅なし）
+    if it['chapcard'] is not None and tsec < it['vs'] + 0.9:
+        n, title = it['chapcard'].split('|')
+        a = min((tsec - it['t0']) / 0.3, 1.0, (it['vs'] + 0.9 - tsec) / 0.4)
+        blend(out, get(('chap', n), lambda: chap_card(n, title)), 0, 0, alpha=max(0.0, a))
+    # 終端フェード
+    if tsec > TOTAL - 1.2:
+        out = (out.astype(np.float32) * max(0.0, (TOTAL - tsec) / 1.2)).astype(np.uint8)
+    return out
+
+if PREVIEW:
+    os.makedirs('work/prev', exist_ok=True)
+    for s in PREVIEW.split(','):
+        k = int(s); it = items[k]
+        f = int((it['vs'] + min(1.2, it['dur'] * 0.5)) * FPS)
+        cv2.imwrite(f'work/prev/p{k:03d}.jpg', frame(f), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    sys.exit()
+
+build_audio('work/mix.wav')
+print('audio done', flush=True)
+fa, fb = 0, NF
+if RANGE: a, b = RANGE.split('-'); fa, fb = int(float(a) * FPS), int(float(b) * FPS)
+out = f'work/video_{fa}_{fb}.part.mp4'
+p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+                      '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '2', '-crf', '20', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
+import time; t0 = time.time()
+for f in range(fa, fb):
+    p.stdin.write(frame(f).tobytes())
+    if f % 900 == 0: print('frame', f, '/', fb, round(time.time() - t0), 's', flush=True)
+p.stdin.close(); p.wait()
+os.rename(out, out.replace('.part', ''))
+print('done', round(time.time() - t0), 's')
