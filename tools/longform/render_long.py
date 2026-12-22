@@ -57,18 +57,19 @@ def metan_expr(it):
     if '…' in t: return 'trouble'
     if t.endswith('ね。') or 'えらい' in t: return 'smile'
     return 'normal'
-state = {'visual': ('none', None), 'year': '', 'chap': ('', ''), 'save': None, 'zexpr': 'normal', 'mexpr': 'normal', 'bgm': None}
+state = {'cardbg': None, 'visual': ('none', None), 'year': '', 'chap': ('', ''), 'save': None, 'zexpr': 'normal', 'mexpr': 'normal', 'bgm': None}
 for it in items:
     vis_changed = False
     for c in it['cues']:
         k, _, v = c.partition(':')
-        if k == 'img': state['visual'] = ('img', tuple(v.split('|'))); vis_changed = True
-        elif k == 'card': state['visual'] = ('card', tuple(v.split('|'))); vis_changed = True
+        if k == 'img': state['visual'] = ('img', tuple(v.split('|'))); vis_changed = True; state['cardbg'] = tuple(v.split('|'))
+        elif k == 'cardbg': state['cardbg'] = None if v == 'none' else tuple(v.split('|'))
+        elif k == 'card': state['visual'] = ('card', tuple(v.split('|')) + (state['cardbg'] if CF('CARD_ON_IMG', False) else None,)); vis_changed = True
         elif k == 'quote': state['visual'] = ('quote', tuple(v.split('|'))); vis_changed = True
         elif k == 'clear': state['visual'] = ('none', None); vis_changed = True
         elif k == 'year': state['year'] = v
         elif k == 'chap':
-            n, title = v.split('|'); state['chap'] = (n, title); state['zexpr'] = 'normal'
+            n, title = v.split('|'); state['chap'] = (n, title); state['zexpr'] = 'normal'; state['cardbg'] = None
         elif k in ('save', 'badge'): state['save'] = None if v == 'hide' else v
         elif k == 'bgm': state['bgm'] = v
     state['zexpr'] = (it['expr'] or 'normal') if it['who'] == 'Z' else 'normal'
@@ -202,6 +203,21 @@ def load_img(p):
     if p not in _imgc:
         a = cv2.imread(p, cv2.IMREAD_COLOR)
         h, w = a.shape[:2]
+        if w / h < 1.5:  # 縦長・正方形の画面はぼかし背景の上に全体表示
+            TW, TH = int(PW * 1.08) + 2, int(PH * 1.08) + 2
+            sc = max(TW / w, TH / h)
+            bgi = cv2.resize(a, (int(w * sc / 4) + 1, int(h * sc / 4) + 1), interpolation=cv2.INTER_AREA)
+            bgi = cv2.GaussianBlur(bgi, (0, 0), 6)
+            bgi = cv2.resize(bgi, (int(w * sc) + 1, int(h * sc) + 1), interpolation=cv2.INTER_LINEAR)
+            y0 = (bgi.shape[0] - TH) // 2; x0 = (bgi.shape[1] - TW) // 2
+            bgi = (bgi[y0:y0 + TH, x0:x0 + TW].astype(np.float32) * 0.42).astype(np.uint8)
+            fh = int(PH * 0.86); fs = fh / h; fw = int(w * fs)
+            fg = cv2.resize(a, (fw, fh), interpolation=cv2.INTER_NEAREST if fs >= 2 else cv2.INTER_AREA)
+            ox = (TW - fw) // 2; oy = (TH - fh) // 2 + 20
+            cv2.rectangle(bgi, (ox - 6, oy - 6), (ox + fw + 5, oy + fh + 5), (255, 255, 255), -1)
+            bgi[oy:oy + fh, ox:ox + fw] = fg
+            _imgc[p] = bgi
+            return bgi
         # パネル比率に合わせて中央トリミング（少し余裕を持たせる）
         s = max(PW * 1.08 / w, PH * 1.08 / h)
         a = cv2.resize(a, (int(w * s) + 1, int(h * s) + 1), interpolation=cv2.INTER_AREA)
@@ -220,10 +236,18 @@ def panel_frame():
     return to_bgra(im)
 PFRAME = panel_frame()
 
-def card_img(big, small):
-    im = Image.new('RGB', (PW, PH), CARD_BG); d = ImageDraw.Draw(im)
-    for k in range(0, PW, 6): d.line((k, 0, k, PH), fill=CARD_LN)
-    d.rectangle((0, PH // 2 - 170, PW, PH // 2 + 170), fill=CARD_BAND)
+def card_img(big, small, bg=None):
+    if bg:
+        src = load_img(bg[0]); ih, iw = src.shape[:2]; x0 = (iw - PW) // 2; y0 = (ih - PH) // 2
+        b = cv2.GaussianBlur(cv2.resize(src[y0:y0 + PH, x0:x0 + PW], (PW // 4, PH // 4), interpolation=cv2.INTER_AREA), (0, 0), 2)
+        b = cv2.resize(b, (PW, PH), interpolation=cv2.INTER_LINEAR)
+        b = (b.astype(np.float32) * 0.5).astype(np.uint8)
+        im = Image.fromarray(cv2.cvtColor(b, cv2.COLOR_BGR2RGB)).convert('RGBA'); d = ImageDraw.Draw(im, 'RGBA')
+        d.rectangle((0, PH // 2 - 170, PW, PH // 2 + 170), fill=(*CARD_BAND, 215))
+    else:
+        im = Image.new('RGB', (PW, PH), CARD_BG); d = ImageDraw.Draw(im)
+        for k in range(0, PW, 6): d.line((k, 0, k, PH), fill=CARD_LN)
+        d.rectangle((0, PH // 2 - 170, PW, PH // 2 + 170), fill=CARD_BAND)
     d.rectangle((0, PH // 2 - 170, PW, PH // 2 - 162), fill=ACC)
     d.rectangle((0, PH // 2 + 162, PW, PH // 2 + 170), fill=ACC)
     segs = parse_emph(big)
@@ -239,6 +263,7 @@ def card_img(big, small):
     lines = [[(ch, 'y' if c == 'w' else c) for ch, c in ln] for ln in lines]
     draw_rich(d, lines, F(px), 0, by, lh, stroke=6, center_w=PW)
     draw_rich(d, sl, f2, 0, by + lh * len(lines) + 24, 58, stroke=4, center_w=PW)
+    im = im.convert('RGB')
     return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
 
 def quote_img(who, gist):
@@ -449,6 +474,7 @@ def frame(f):
             s = 0.92 + 0.08 * e; tmp = cv2.resize(im, (int(PW * s), int(PH * s)))
             blend(out, tmp, PX + (PW - tmp.shape[1]) // 2, PY + (PH - tmp.shape[0]) // 2, alpha=e)
         else: blend(out, im, PX, PY)
+        if val[2]: blend(out, get(('cap', val[2][1]), lambda: caption_bar(val[2][1])), PX, PY)
     elif kind == 'quote':
         im = get(('q', val), lambda: quote_img(*val)); p = min(vt / 0.3, 1.0)
         blend(out, im, PX, PY, alpha=p)
