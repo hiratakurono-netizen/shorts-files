@@ -19,8 +19,8 @@ durs = json.load(open('work/voice_durs.json'))
 PREVIEW = os.environ.get('PREVIEW')  # "i,j,..." で静止画プレビュー
 RANGE = os.environ.get('RANGE')      # "a-b" で部分レンダリング
 
-PX, PY, PW, PH = 40, 106, 1300, 731     # メインパネル
-BX, BY, BW, BH = 210, 884, 1180, 180    # 字幕帯
+PX, PY, PW, PH = 200, 88, 1520, 855     # メインパネル
+BX, BY, BW, BH = 330, 918, 1260, 150    # 字幕帯
 COL = {'Z': (120, 200, 60), 'M': (235, 90, 150), 'N': (120, 130, 150), 'Q': (210, 165, 50)}
 NAME = {'Z': 'ずんだもん', 'M': '四国めたん', 'N': 'ナレーション', 'Q': '発言の要旨'}
 BGMF = {'watch': 'bgm/bgm_cyber29.mp3', 'calm': 'bgm/bgm_cyber45.mp3', 'trap': 'bgm/bgm_cyber19.mp3',
@@ -41,7 +41,14 @@ NF = int(TOTAL * FPS)
 print('total sec', round(TOTAL, 1), 'frames', NF, flush=True)
 
 # ---------- 状態の展開 ----------
-state = {'visual': ('none', None), 'year': '', 'chap': ('', ''), 'save': None, 'zexpr': 'normal', 'bgm': None}
+def metan_expr(it):
+    t = it['text']
+    if any(c == 'se:tsukkomi' for c in it['cues']): return 'angry'
+    if '！？' in t or '？！' in t: return 'shock'
+    if '…' in t: return 'trouble'
+    if t.endswith('ね。') or 'えらい' in t: return 'smile'
+    return 'normal'
+state = {'visual': ('none', None), 'year': '', 'chap': ('', ''), 'save': None, 'zexpr': 'normal', 'mexpr': 'normal', 'bgm': None}
 for it in items:
     vis_changed = False
     for c in it['cues']:
@@ -56,6 +63,7 @@ for it in items:
         elif k == 'save': state['save'] = None if v == 'hide' else v
         elif k == 'bgm': state['bgm'] = v
     state['zexpr'] = (it['expr'] or 'normal') if it['who'] == 'Z' else 'normal'
+    state['mexpr'] = metan_expr(it) if it['who'] == 'M' else 'normal'
     it['st'] = {k: v for k, v in state.items()}
     it['vis_changed'] = vis_changed
     it['chapcard'] = next((c[5:] for c in it['cues'] if c.startswith('chap:') and not c.startswith('chap:0|')), None)
@@ -112,7 +120,7 @@ def wrap(segs, font, maxw):
     return lines
 
 BRK = set('、。！？」』）はがをにとのでもへや…')
-def wrap_bal(segs, font, maxw, nmax=3):
+def wrap_bal(segs, font, maxw, nmax=3, strict=False):
     if any(ch == '^' for ch, _ in segs):
         out = [[]]
         for ch, c in segs:
@@ -133,10 +141,10 @@ def wrap_bal(segs, font, maxw, nmax=3):
                 sc = abs(acc - target)
                 if best is None or sc < best[0]: best = (sc, j + 1)
         if best is None:
-            return wrap(segs, font, maxw)
+            return None if strict else wrap(segs, font, maxw)
         lines.append(rest[:best[1]]); rest = rest[best[1]:]
     lines.append(rest)
-    if any(sum(font.getlength(ch) for ch, _ in ln) > maxw for ln in lines): return wrap(segs, font, maxw)
+    if any(sum(font.getlength(ch) for ch, _ in ln) > maxw for ln in lines): return None if strict else wrap(segs, font, maxw)
     return lines
 
 def draw_rich(d, lines, font, x, y, lh, stroke=5, center_w=None):
@@ -155,9 +163,14 @@ def subtitle(it):
     rr(d, (24, 6, 24 + tw + 36, 56), 12, (*COL[it['who']], 255))
     d.text((42, 10), nm, font=F(30), fill=(255, 255, 255))
     segs = parse_emph(it['text'])
-    for px in (54, 48, 42):
-        lines = wrap_bal(segs, F(px), BW - 60, 2)
-        if len(lines) <= 2: break
+    lines = None
+    for px in (50, 46, 42):
+        lines = wrap_bal(segs, F(px), BW - 60, 2, strict=True)
+        if lines: break
+    if not lines:
+        for px in (50, 46, 42):
+            lines = wrap(segs, F(px), BW - 60)
+            if len(lines) <= 2: break
     lh = int(px * 1.32)
     y0 = 30 + (BH + 10 - lh * len(lines)) // 2 + 4
     draw_rich(d, lines, F(px), 30, y0, lh, stroke=4)
@@ -218,7 +231,7 @@ def quote_img(who, gist):
     lh = int(px * 1.3)
     draw_rich(d, lines, F(px), 0, PH // 2 - 40 - lh * len(lines) // 2, lh, stroke=5, center_w=PW)
     f2 = F(34, True)
-    wl = wrap(parse_emph(who), f2, PW - 220)
+    wl = wrap_bal(parse_emph(who), f2, PW - 220, 2)
     draw_rich(d, [[(c, 'y') for c, _ in ln] for ln in wl], f2, 0, PH - 200 - (len(wl) - 1) * 44, 44, stroke=3, center_w=PW)
     d.text((PW - 420, PH - 140), '※発言の要旨（翻訳・要約）', font=F(26, True), fill=(200, 190, 170))
     return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
@@ -235,22 +248,22 @@ def none_img(chap):
     return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
 
 def header(year, chap):
-    im = Image.new('RGBA', (W, 104), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    im = Image.new('RGBA', (W, 86), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     if year:
-        rr(d, (40, 18, 300, 98), 14, (170, 28, 38, 255))
-        d.text((60, 16), year, font=F(64), fill=(255, 255, 255))
-        d.text((60 + F(64).getlength(year) + 6, 46), '年', font=F(36), fill=(255, 230, 230))
+        rr(d, (20, 10, 34 + F(54).getlength(year) + 4 + F(30).getlength('年') + 12, 78), 12, (170, 28, 38, 255))
+        d.text((34, 6), year, font=F(54), fill=(255, 255, 255))
+        d.text((34 + F(54).getlength(year) + 4, 34), '年', font=F(30), fill=(255, 230, 230))
     if chap[1]:
         n = chap[0]
         lab = '' if n == '0' else ('第%s章' % n if n != '6' else '')
-        x = 320
+        x = int(34 + F(54).getlength(year) + F(30).getlength('年') + 34) if year else 30
         if lab:
-            d.text((x, 20), lab, font=F(30), fill=(255, 210, 90)); x2 = x
-            d.text((x, 52), chap[1], font=F(38), fill=(240, 240, 245))
+            d.text((x, 20), lab, font=F(40), fill=(255, 210, 90))
+            d.text((x + F(40).getlength(lab) + 18, 20), chap[1], font=F(40), fill=(240, 240, 245))
         else:
-            d.text((x, 34), chap[1], font=F(42), fill=(240, 240, 245))
+            d.text((x, 20), chap[1], font=F(40), fill=(240, 240, 245))
     t = 'コード:ベロニカの26年'
-    d.text((W - 40 - F(30).getlength(t), 34), t, font=F(30), fill=(160, 150, 160))
+    d.text((W - 30 - F(30).getlength(t), 28), t, font=F(30), fill=(160, 150, 160))
     return to_bgra(im)
 
 SAVE_TXT = {'show': ('SAVE 01', '輸送機の前／弾 3発', (90, 160, 230)),
@@ -283,14 +296,20 @@ def chap_card(n, title):
     return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
 
 # キャラ
-ZH = 940
+ZH = 610
 ZIMG = {}
 for e in ['normal', 'happy', 'smug', 'shock', 'sad', 'think', 'point', 'angry']:
     for m in 'oc':
         im = Image.open(f'zun/{e}_{m}.png'); s = ZH / im.height
         im = im.resize((int(im.width * s), ZH), Image.LANCZOS)
         ZIMG[(e, m)] = to_bgra(im)
-ZX = 1396
+ZX = 1600
+MIMG = {}
+for e in ['normal', 'angry', 'shock', 'trouble', 'smile']:
+    for m in 'oc':
+        im = Image.open(f'met/{e}_{m}.png'); s = ZH / im.height
+        im = im.resize((int(im.width * s), ZH), Image.LANCZOS)
+        MIMG[(e, m)] = to_bgra(im)
 
 def metan_icon(active):
     im = Image.new('RGBA', (170, 170), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -398,7 +417,7 @@ def frame(f):
         crop = cv2.resize(src[y0:y0 + ch, x0:x0 + cw], (PW, PH), interpolation=cv2.INTER_LINEAR)
         p = min(vt / 0.35, 1.0); e = 1 - (1 - p) ** 3
         blend(out, crop, PX + int((1 - e) * 80), PY, alpha=e)
-        blend(out, get(('cap', val[1]), lambda: caption_bar(val[1])), PX, PY + PH - 46)
+        blend(out, get(('cap', val[1]), lambda: caption_bar(val[1])), PX, PY)
     elif kind == 'card':
         im = get(('card', val), lambda: card_img(*val))
         p = min(vt / 0.25, 1.0); e = 1 - (1 - p) ** 3
@@ -414,18 +433,22 @@ def frame(f):
     blend(out, PFRAME, PX - 6, PY - 6)
     blend(out, get(('hdr', st['year'], st['chap']), lambda: header(st['year'], st['chap'])), 0, 0)
     if st['save'] and kind != 'quote':
-        blend(out, get(('save', st['save']), lambda: save_badge(st['save'])), PX + PW - 450, PY + 20)
+        blend(out, get(('save', st['save']), lambda: save_badge(st['save'])), PX + PW - 450, PY + 62)
     # 字幕（話している間＋直後の間）
     blend(out, get(('sub', k), lambda: subtitle(it)), BX, BY - 40)
     # めたん
-    blend(out, MET[spk_track[f] == 2], 30, BY + 4)
+    mt = spk_track[f] == 2
+    me = st['mexpr']
+    mi = MIMG[(me, 'o' if (mt and mouth[f]) else 'c')]
+    mbob = int(5 * math.sin(tsec * 2.0 + 1.3)) + (int(4 * abs(math.sin(tsec * 9))) if mt else 0)
+    blend(out, mi, 6, H - ZH + 24 + mbob)
     # ずんだもん
     talking = spk_track[f] == 1
     ex = st['zexpr'] if (talking or it['who'] == 'Z') else st['zexpr']
     m = 'o' if (talking and mouth[f]) else 'c'
     zi = ZIMG[(ex, m)]
     bob = int(6 * math.sin(tsec * 2.2)) + (int(4 * abs(math.sin(tsec * 9))) if talking else 0)
-    blend(out, zi, ZX + (524 - zi.shape[1]) // 2, H - ZH + 40 + bob)
+    blend(out, zi, ZX + (320 - zi.shape[1]) // 2, H - ZH + 24 + bob)
     # 章カード（フェード、点滅なし）
     if it['chapcard'] is not None and tsec < it['vs'] + 0.9:
         n, title = it['chapcard'].split('|')
