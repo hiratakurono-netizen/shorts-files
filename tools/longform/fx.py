@@ -99,6 +99,74 @@ def burn(r):
         poly(c, [(r + r * rr_ * rnd.uniform(.78, 1) * math.cos(k * math.pi / 14), r + r * rr_ * rnd.uniform(.78, 1) * math.sin(k * math.pi / 14)) for k in range(28)]); rgb(c, *cc, al); c.fill()
     return arr(s)
 
+# ---- ペルソナ回の部品（すべて自作の汎用デザイン） ----
+def spirit():  # 枝豆の精（マントをつけた大きな枝豆）
+    s, c = surf(620, 720); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    c.move_to(200, 190); c.curve_to(40, 330, 60, 560, 20, 690); c.curve_to(110, 650, 150, 700, 220, 660); c.curve_to(300, 710, 340, 650, 420, 690)
+    c.curve_to(480, 640, 540, 690, 600, 660); c.curve_to(560, 520, 560, 320, 420, 180); c.close_path(); fs(c, (70, 60, 150), 8)
+    c.move_to(290, 40); c.curve_to(420, 90, 470, 250, 430, 400); c.curve_to(410, 520, 350, 620, 260, 650); c.curve_to(250, 560, 170, 500, 180, 350); c.curve_to(180, 220, 210, 110, 290, 40); c.close_path(); fs(c, (128, 190, 70), 9)
+    for x, y, r in ((312, 180, 66), (308, 340, 78), (296, 492, 62)): c.arc(x, y, r, 0, 7); fs(c, (176, 222, 98), 6); rgb(c, 226, 246, 170, .8); c.arc(x - r * .35, y - r * .4, r * .22, 0, 7); c.fill()
+    c.move_to(292, 46); c.curve_to(300, 10, 340, 6, 356, 22); rgb(c, 60, 96, 40); c.set_line_width(14); c.stroke()
+    for sx, ex in ((-1, 286), (1, 342)):  # きりっとした目
+        c.save(); c.translate(ex, 176); c.scale(1, 1.25); c.arc(0, 0, 15, 0, 7); c.restore(); fs(c, (255, 255, 255), 4); rgb(c, 30, 30, 30); c.arc(ex, 180, 8, 0, 7); c.fill()
+        c.set_line_width(9); c.move_to(ex - 22, 150 + 11 * sx); c.line_to(ex + 22, 150 - 11 * sx); c.stroke()
+    c.set_line_width(6); c.move_to(300, 216); c.curve_to(308, 224, 322, 224, 332, 214); c.stroke()
+    limb(c, [(196, 330), (240, 410), (350, 392)], 30, (128, 190, 70)); limb(c, [(436, 330), (400, 420), (276, 400)], 30, (142, 204, 80))
+    return arr(s)
+def onebean():
+    s, c = surf(200, 200)
+    c.save(); c.translate(100, 110); c.scale(1.2, 1); c.arc(0, 0, 60, 0, 7); c.restore(); fs(c, (176, 222, 98), 7)
+    for ex in (78, 122): rgb(c, 30, 34, 30); c.arc(ex, 104, 8, 0, 7); c.fill()
+    c.set_line_width(5); c.arc(100, 118, 10, .3, 2.8); c.stroke(); rgb(c, 255, 170, 160, .8); c.arc(58, 124, 9, 0, 7); c.fill(); c.arc(142, 124, 9, 0, 7); c.fill(); return arr(s)
+def mochi():
+    s, c = surf(150, 120)
+    c.save(); c.translate(75, 68); c.scale(1.35, 1); c.arc(0, 0, 42, 0, 7); c.restore(); fs(c, (250, 248, 240), 6)
+    c.move_to(20, 62); c.curve_to(22, 8, 128, 8, 130, 62); c.curve_to(118, 80, 104, 58, 92, 76); c.curve_to(78, 90, 66, 60, 52, 78); c.curve_to(40, 84, 30, 66, 20, 62); c.close_path(); fs(c, (150, 200, 80), 6); return arr(s)
+def pudding(b):  # b=食べた回数
+    s, c = surf(260, 230)
+    c.save(); c.translate(130, 196); c.scale(1, .22); c.arc(0, 0, 118, 0, 7); c.restore(); fs(c, (240, 244, 250), 6)
+    if b < 3:
+        c.push_group()
+        poly(c, [(82, 60), (178, 60), (206, 182), (54, 182)]); fs(c, (250, 214, 110), 7)
+        c.move_to(82, 60); c.line_to(178, 60); c.line_to(188, 104); c.curve_to(174, 124, 164, 92, 148, 108); c.curve_to(132, 126, 116, 94, 104, 110); c.curve_to(92, 122, 84, 108, 72, 104); c.close_path(); fs(c, (130, 70, 30), 6)
+        c.set_operator(cairo.OPERATOR_CLEAR)
+        for k in range(b):
+            for x, y in (((206, 70), (178, 44), (214, 118)), ((168, 130), (130, 66), (200, 170)))[k]: c.arc(x, y, 42, 0, 7); c.fill()
+        c.set_operator(cairo.OPERATOR_OVER); c.pop_group_to_source(); c.paint()
+    else:
+        rgb(c, 130, 70, 30, .8)
+        for x, y, r in ((110, 192, 9), (140, 198, 6), (160, 188, 7)): c.arc(x, y, r, 0, 7); c.fill()
+    return arr(s)
+def clockface():
+    s, c = surf(300, 300); c.arc(150, 150, 132, 0, 7); fs(c, (246, 240, 220), 12, (90, 74, 120))
+    for k in range(12): a = k * math.pi / 6; rgb(c, 60, 50, 80); c.arc(150 + 108 * math.sin(a), 150 - 108 * math.cos(a), 9 if k % 3 == 0 else 4, 0, 7); c.fill()
+    return arr(s)
+def tvset():
+    s, c = surf(980, 700)
+    c.set_line_width(14); rgb(c, 60, 60, 70); c.move_to(490, 60); c.line_to(380, 0); c.move_to(490, 60); c.line_to(620, 0); c.stroke()
+    def rrect(x, y, w, h, r): c.new_sub_path(); c.arc(x + w - r, y + r, r, -math.pi / 2, 0); c.arc(x + w - r, y + h - r, r, 0, math.pi / 2); c.arc(x + r, y + h - r, r, math.pi / 2, math.pi); c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); c.close_path()
+    rrect(10, 52, 960, 640, 46); fs(c, (116, 80, 56), 9); rrect(50, 92, 720, 560, 60); fs(c, (30, 30, 36), 8)
+    for y in (170, 300): c.arc(868, y, 44, 0, 7); fs(c, (210, 200, 180), 6); c.set_line_width(8); c.move_to(868, y); c.line_to(868 + 24, y - 24); c.stroke()
+    rgb(c, 50, 36, 28); c.set_line_width(8)
+    for k in range(6): c.move_to(824, 420 + k * 34); c.line_to(912, 420 + k * 34)
+    c.stroke(); return arr(s)
+def slashes(w, h, rnd):  # カットインの帯
+    s, c = surf(w, h); poly(c, [(0, h * .30), (w, h * .02), (w, h * .74), (0, h * .98)]); rgb(c, 52, 120, 60); c.fill_preserve(); rgb(c, 240, 250, 210); c.set_line_width(12); c.stroke()
+    poly(c, [(0, h * .32), (w, h * .04), (w, h * .72), (0, h * .96)]); c.clip()
+    for k in range(46):
+        y = rnd.uniform(-.1, 1.1) * h; x = rnd.uniform(-.2, 1) * w; l = rnd.uniform(.2, .6) * w; rgb(c, 190, 240, 130, rnd.uniform(.15, .5)); c.set_line_width(rnd.uniform(3, 14)); c.move_to(x, y + l * .14); c.line_to(x + l, y - l * .14); c.stroke()
+    return arr(s)
+def cloud(k):
+    s, c = surf(1100, 700); rnd = random.Random(k)
+    P = [(550 + 330 * math.cos(a) * rnd.uniform(.85, 1.1), 350 + 190 * math.sin(a) * rnd.uniform(.85, 1.1), rnd.uniform(95, 140)) for a in [i * math.pi / 7 for i in range(14)]]
+    for w, col in ((12, (70, 76, 70)), (0, (232, 236, 226))):
+        for x, y, r in P: c.arc(x, y, r + w, 0, 7); rgb(c, *col); c.fill()
+    c.save(); c.translate(550, 350); c.scale(1.7, 1); c.arc(0, 0, 220, 0, 7); c.restore(); rgb(c, 232, 236, 226); c.fill()
+    rgb(c, 176, 184, 172); c.set_line_width(9)
+    for i in range(7): x, y = rnd.uniform(260, 840), rnd.uniform(200, 500); c.new_sub_path(); c.arc(x, y, rnd.uniform(30, 70), rnd.uniform(0, 3), rnd.uniform(3.5, 6)); c.stroke()
+    for i in range(6): x, y = rnd.uniform(180, 900), rnd.uniform(120, 560); poly(c, [(x + (44 if j % 2 == 0 else 18) * math.sin(j * math.pi / 5), y - (44 if j % 2 == 0 else 18) * math.cos(j * math.pi / 5)) for j in range(10)]); fs(c, (255, 214, 60), 5)
+    return arr(s)
+
 ease = lambda p: 1 - (1 - min(max(p, 0), 1)) ** 3
 def resize(a, sx, sy=None):
     sy = sx if sy is None else sy
@@ -140,8 +208,46 @@ class FX:
             return s.G['to_bgra'](im)
         a = s.g(('w', txt), mk); p = ease((t - t0) / .2); al = min(p, (t0 + dur - t) / .25)
         s.b(out, a, (s.G['W'] - a.shape[1]) // 2, int(150 - 30 * (1 - p)), max(0, al))
+    def span(s, name, t, dflt=30):  # name〜name_end の間なら (開始, 終了)
+        for t0, _ in s.by(name):
+            e = min([x for x, _ in s.by(name + '_end') if x > t0] or [t0 + dflt])
+            if t0 <= t < e: return t0, e
+        return None
+    def hide(s, t): return any(t0 + .1 <= t < t0 + 2.5 for t0, _ in s.by('scuffle'))
+    def frozen(s, t): return s.span('hidden', t) is not None
     def mid(s, out, t):
-        G = s.G
+        G = s.G; mx = G['PX'] + G['PW'] // 2
+        h = s.span('hidden', t)
+        if h:  # 夜のすきまの時間：画面全体が青紫に沈む
+            k = min(1, (t - h[0]) / .8, (h[1] - t) / .5) * .62
+            out[:] = cv2.addWeighted(out, 1 - k, np.full_like(out, (92, 40, 52)), k, 0)
+            a = s.g('clk', clockface).copy(); m = (t - h[0]) * .0
+            for ln, w, an in ((62, 13, -.0), (98, 8, -.10 * max(0, 1 - (t - h[0]) / .9))): cv2.line(a, (150, 150), (int(150 + ln * math.sin(an)), int(150 - ln * math.cos(an))), (80, 50, 60, 255), w, cv2.LINE_AA)
+            s.b(out, a, mx - 150, G['PY'] + 90, min(1, (t - h[0]) / .5, (h[1] - t) / .4))
+        v = s.span('tv', t)
+        if v:
+            al = min(1, (t - v[0]) / .5, (v[1] - t) / .4); q = int(t * 8) % 6; X, Y = mx - 490 - 60, G['PY'] + 70
+            def noise():
+                n = np.random.default_rng(q).integers(48, 116, (140, 180), np.uint8); n = cv2.resize(n, (720, 560), interpolation=cv2.INTER_NEAREST); im = np.dstack([n, (n * .86).astype(np.uint8), (n * .9).astype(np.uint8)]); return im
+            scr = s.g(('nz', q), noise).copy(); who = G['zimg'][('smug', 'o' if G['mouth'](t) else 'c')]
+            if t - v[0] > .7:
+                k = min(1, (t - v[0] - .7) / .6); w2 = resize(who, .92)[:, ::-1].copy(); dk = w2[..., :3].astype(np.float32); g0 = dk.mean(2, keepdims=True); w2[..., :3] = np.clip(g0 * np.array([1.1, .78, .92]), 0, 255)
+                for y in range(0, w2.shape[0], 6): w2[y:y + 2, :, 3] = (w2[y:y + 2, :, 3] * .55).astype(np.uint8)
+                x0 = 360 - w2.shape[1] // 2 + int(4 * math.sin(t * 5)); y0 = 40; hh = min(560 - y0, w2.shape[0]); p = w2[:hh]; aa = p[..., 3:4].astype(np.float32) / 255 * k; r = scr[y0:y0 + hh, x0:x0 + p.shape[1]]; r[:] = (p[..., :3] * aa + r * (1 - aa)).astype(np.uint8)
+            tv = s.g('tvset', tvset); s.b(out, tv, X, Y, al)
+            msk = s.g('tvm', lambda: cv2.GaussianBlur(cv2.rectangle(np.zeros((560, 720), np.uint8), (34, 34), (686, 526), 255, -1), (0, 0), 14)); s.b(out, np.dstack([scr, msk]), X + 50, Y + 92, al)
+        for t0, a0 in s.by('summon'):
+            u = t - t0; big = a0 != 'small'; D = 5.0 if big else 3.4
+            if not 0 <= u < D: continue
+            q = int(u * 15) % 60; fd = min(1, u / .3, (D - u) / .5); cx = G['ZX'] - (170 if big else 120)
+            c0 = s.g(('sc', q), lambda: circle(230, (150, 220, 255), q * .05)); c1 = cv2.resize(c0, (560, 150)); s.b(out, c1, cx - 280, 830, fd * .9)
+            if u > .7:
+                p = ease((u - .7) / .7); a = s.g('spirit', spirit) if big else s.g('onebean', onebean); y1 = G['PY'] + 60 if big else 660; yy = int(900 + (y1 - 900) * p + 8 * math.sin(u * 3))
+                gl = s.g('sgl', lambda: glow(200, (230, 255, 220), (90, 190, 120))); r = 380 if big else 130; s.b(out, resize(gl, r / 200), cx - r, yy + a.shape[0] // 2 - r, .55 * fd)
+                a = a if p > .98 else resize(a, .5 + .5 * p); s.b(out, a, cx - a.shape[1] // 2, yy, fd)
+            for k in range(16):  # 立ちのぼる光の粒
+                rr_ = random.Random(k); z = (u * rr_.uniform(.5, 1.1) + rr_.random()) % 1; x = int(cx - 260 + 520 * rr_.random()); y = int(880 - 640 * z); L = int(26 + 40 * rr_.random())
+                if y > G['PY'] + 50: ov = out[y:y + L, x:x + 5]; ov[:] = cv2.addWeighted(ov, 1 - .7 * fd * (1 - z), np.full_like(ov, (255, 240, 190)), .7 * fd * (1 - z), 0)
         for t0, ve in s.by('scorch'):  # 画像が切り替わったら消える
             if t0 <= t < min(t0 + 6, float(ve)):
                 a = s.g('burn', lambda: burn(210)); s.b(out, a, G['PX'] + G['PW'] // 2 - 210, G['PY'] + 170, min(1, (t0 + 6 - t) / .6))
@@ -174,9 +280,12 @@ class FX:
     def expr(s, t):
         for t0, _ in s.by('warp'):
             if .6 <= t - t0 < 2.9: return 'shock'
+        for t0, _ in s.by('mochi'):
+            if 1.0 <= t - t0 < 3.2: return 'shock'
+        if s.span('tv', t) and t - s.span('tv', t)[0] > .7: return 'shock'
         return None
     def shake(s, t):
-        for n, d, am in (('scorch', .4, 12), ('bonk', .3, 9)):
+        for n, d, am in (('scorch', .4, 12), ('bonk', .3, 9), ('scuffle', 2.4, 7)):
             for t0, _ in s.by(n):
                 if 0 <= t - t0 < d: k = 1 - (t - t0) / d; return int(am * k * math.sin(t * 70)), int(am * k * math.cos(t * 58))
         for t0, _ in s.by('warp'):
@@ -195,6 +304,46 @@ class FX:
                 for k in range(5):
                     a = u * 5 + k * 2 * math.pi / 5; s.b(out, s.g('star', star), int(cx - 25 + 120 * math.cos(a)), int(y + 26 * math.sin(a)), min(1, (2.6 - u) / .3))
         for t0, txt in s.by('window'): s.window(out, txt, t0, t)
+        for t0, _ in s.by('mochi'):  # ずんだ餅の雨
+            if 0 <= t - t0 < 4.5:
+                for k in range(26):
+                    rn = random.Random(k * 7 + 1); st = t0 + rn.uniform(0, 1.9); u = t - st; x = 40 + (1840 * ((k * .618) % 1)); fl = 900 + rn.uniform(-30, 60)
+                    if k == 0: st = t0 + .55; u = t - st; x, fl = 90, 470   # めたんの頭に当たる
+                    if k == 1: st = t0 + .85; u = t - st; x, fl = G['ZX'] + 80, 480
+                    if u < 0: continue
+                    T = .62 * math.sqrt((fl + 140) / 1040); y = -140 + (fl + 140) * (u / T) ** 2; sx = sy = 1
+                    if u > T:
+                        w = u - T
+                        if k < 2: y = fl - 260 * w + 900 * w * w; x += (260 if k == 0 else -260) * w
+                        else: e = math.exp(-w * 9) * math.cos(w * 22); sx, sy = 1 + .3 * e, 1 - .35 * e; y = fl + 60 * (1 - sy)
+                    if y < G['H']: a = s.g('mochi', mochi); s.b(out, a if sx == 1 else resize(a, sx, sy), int(x), int(y), min(1, (4.5 - (t - t0)) / .5))
+        pe = [x for x, _ in s.by('pudding_end')]; ps = [(t0, a) for t0, a in s.by('pudding') if t0 <= t]
+        if ps and not any(ps[-1][0] < x <= t for x in pe):
+            t0, n = ps[-1]; b = 1 + .12 * math.exp(-(t - t0) * 9) * math.cos((t - t0) * 24); a = resize(s.g(('pd', n), lambda: pudding(int(n))), 1.25 / b, 1.25 * b); s.b(out, a, G['ZX'] - 190 - a.shape[1] // 2, 905 - a.shape[0], 1)
+        for t0, txt in s.by('card'):  # 予告状が回りながら飛んでくる
+            u = t - t0; D = 4.2
+            if 0 <= u < D:
+                def mk():
+                    from PIL import Image, ImageDraw
+                    im = Image.new('RGBA', (900, 520), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((6, 6, 893, 513), 22, fill=(250, 246, 230), outline=(60, 110, 50), width=12); d.rounded_rectangle((30, 30, 869, 489), 12, outline=(140, 190, 90), width=4)
+                    L = txt.split('/'); f = s.G['F'](72); d.text((450 - f.getlength(L[0]) / 2, 50), L[0], font=f, fill=(50, 100, 44))
+                    for i, l in enumerate(L[1:]): f = s.G['F'](50); d.text((450 - f.getlength(l) / 2, 178 + 78 * i), l, font=f, fill=(40, 40, 40))
+                    return s.G['to_bgra'](im)
+                a = s.g(('cd', txt), mk); p = ease(u / .55); ang = -9 + 540 * (1 - p); sc = .3 + .7 * p; M = cv2.getRotationMatrix2D((450, 260), ang, sc); M[0, 2] += 100; M[1, 2] += 260 - 60; r = cv2.warpAffine(a, M, (1100, 920))
+                s.b(out, r, int(G['PX'] + G['PW'] / 2 - 550 - 900 * (1 - p)), 40, min(1, (D - u) / .3))
+        for t0, _ in s.by('scuffle'):
+            u = t - t0
+            if 0 <= u < 2.9:
+                q = int(u * 7) % 5; a = s.g(('cl', q), lambda: cloud(q)); k = ease(u / .25) * (1 + .04 * math.sin(u * 23)); al = min(1, (2.9 - u) / .4)
+                r = resize(a, max(.05, k * 1.15)); s.b(out, r, int(G['W'] / 2 - r.shape[1] / 2 + 14 * math.sin(u * 19)), int(520 - r.shape[0] / 2 + 10 * math.cos(u * 16)), al)
+        for t0, tx in s.by('cutin'):
+            u = t - t0; D = 1.5
+            if 0 <= u < D:
+                def mk():
+                    b = slashes(G['W'], 520, random.Random(2)); z = G['zimg'][('angry', 'o')]; f = resize(z[:int(z.shape[0] * .46)], 1.72); return b, f
+                b, f = s.g('cutin', mk); p = ease(u / .22); out_ = max(0, (u - D + .25) / .25); dx = int(G['W'] * (1 - p) - G['W'] * out_)
+                s.b(out, b, dx, 250); s.b(out, f, dx + 200 + int(60 * u), 712 - f.shape[0])
+                if tx: s.text(out, tx, dx + 1230, 500, 100, (255, 250, 200), 1)
         for t0, _ in s.by('fireball'):  # 溜め0.9秒 → 画面中央へ0.4秒
             u = t - t0
             if 0 <= u < 1.0:

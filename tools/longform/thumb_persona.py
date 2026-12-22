@@ -1,0 +1,21 @@
+import cv2, numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+W,H=1280,720; FB='/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc'
+F=lambda p: ImageFont.truetype(FB,p,index=0)
+a=Image.open('img/2161700/s4.jpg').convert('RGB').resize((W,H),Image.LANCZOS)
+b=Image.open('img/2161700/s6.jpg').convert('RGB').resize((W,H),Image.LANCZOS)
+im=b.copy()
+g=Image.new('L',(W,H),0); d=ImageDraw.Draw(g)
+for x in range(W): d.line((x,0,x,H),fill=int(max(0,min(1,(900-x)/700))*190))
+im=Image.composite(Image.new('RGB',(W,H),(6,10,34)),im,g)
+im=im.convert('RGBA'); d=ImageDraw.Draw(im,'RGBA')
+def T(x,y,t,p,col,sw=12,sc=(8,10,28)): d.text((x,y),t,font=F(p),fill=col,stroke_width=sw,stroke_fill=sc)
+d.rounded_rectangle((36,30,500,102),14,fill=(46,92,200)); d.text((58,34),'ペルソナ30年の歴史',font=F(46),fill='white') if F(46).getlength('ペルソナ30年の歴史')<430 else d.text((54,38),'ペルソナ30年の歴史',font=F(44),fill='white')
+T(36,130,'「これがダメなら',92,(255,255,255)); T(36,246,'もう開発できない」',92,(255,255,255))
+T(30,372,'ラスト1本',190,(255,222,50),16)
+T(40,602,'→ 累計3,000万本へ',64,(255,255,255),10)
+z=Image.open('zun/shock_o.png').convert('RGBA'); s=600/z.height; z=z.resize((int(z.width*s),600),Image.LANCZOS)
+sh=Image.new('RGBA',z.size,(255,255,255,0)); al=z.split()[3].filter(ImageFilter.MaxFilter(13)); sh.paste((255,255,255,255),mask=al)
+im.alpha_composite(sh,(W-z.width-6,150)); im.alpha_composite(z,(W-z.width-6,150))
+d=ImageDraw.Draw(im); d.text((W-190,10),'©ATLUS ©SEGA',font=F(20),fill='white',stroke_width=3,stroke_fill='black')
+im.convert('RGB').save('サムネ_ペルソナ30年.jpg',quality=93)

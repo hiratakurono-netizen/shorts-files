@@ -7,7 +7,7 @@ sc = importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
 L = sc.L
 WK = os.environ.get('WORK', 'work')
 OUT = f'{WK}/voice'; os.makedirs(OUT, exist_ok=True)
-SPK = {'N': (11, 1.12), 'Z': (3, 1.18), 'M': (2, 1.15), 'Q': (13, 1.05)}
+SPK = {'N': (11, 1.12), 'Z': (3, 1.18), 'M': (2, 1.15), 'Q': (13, 1.05), 'X': (7, 1.05)}
 READ = [
     ('RE:ベロニカ', 'アールイー ベロニカ'), ('RE:2', 'アールイーツー'), ('RE:3', 'アールイースリー'), ('RE:4', 'アールイーフォー'),
     ('コード:ベロニカ', 'コード ベロニカ'), ('Xbox Series X|S', 'エックスボックス シリーズ エックス エス'),

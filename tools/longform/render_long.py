@@ -30,8 +30,8 @@ RANGE = os.environ.get('RANGE')      # "a-b" で部分レンダリング
 
 PX, PY, PW, PH = 200, 88, 1520, 855     # メインパネル
 BX, BY, BW, BH = 330, 918, 1260, 150    # 字幕帯
-COL = {'Z': (120, 200, 60), 'M': (235, 90, 150), 'N': (120, 130, 150), 'Q': (210, 165, 50)}
-NAME = {'Z': 'ずんだもん', 'M': '四国めたん', 'N': 'ナレーション', 'Q': '発言の要旨'}
+COL = {'Z': (120, 200, 60), 'M': (235, 90, 150), 'N': (120, 130, 150), 'Q': (210, 165, 50), 'X': (130, 90, 190)}
+NAME = {'Z': 'ずんだもん', 'M': '四国めたん', 'N': 'ナレーション', 'Q': '発言の要旨', 'X': 'もうひとりのずんだもん'}
 BGMF = CF('BGMF', {'watch': 'bgm/bgm_cyber29.mp3', 'calm': 'bgm/bgm_cyber45.mp3', 'trap': 'bgm/bgm_cyber19.mp3',
         'dark': 'bgm/bgm_cyber34.mp3', 'emo': 'bgm/bgm_piano24.mp3'})
 
@@ -381,7 +381,7 @@ def _vis_end(t):  # いまの画像が次に切り替わる時刻
     cur = [it for it in items if it['t0'] <= t][-1]['st']['visual']
     return next((it['t0'] for it in items if it['t0'] > t and it['st']['visual'] != cur), TOTAL)
 _ev = [(t, n, str(_vis_end(t))) if n == 'scorch' else (t, n, a) for t, n, a in _ev]
-FXS = fxm.FX(_ev, blend, dict(ZX=ZX, ZH=ZH, W=W, H=H, PX=PX, PY=PY, PW=PW, PH=PH, F=F, to_bgra=to_bgra)) if _ev else None
+FXS = fxm.FX(_ev, blend, dict(ZX=ZX, ZH=ZH, W=W, H=H, PX=PX, PY=PY, PW=PW, PH=PH, F=F, to_bgra=to_bgra, zimg=ZIMG, mouth=lambda t: bool(mouth[min(NF - 1, int(t * FPS))]))) if _ev else None
 
 SR = 48000
 def read_wav(p):
@@ -418,9 +418,11 @@ def build_audio(path):
                 a = cache[n] * (0.38 if n not in ('drumroll', 'despair') else 0.3)
                 s0 = int(it['t0'] * SR); e = min(N, s0 + len(a)); se[s0:e] += a[:e - s0]
             elif c.startswith('seat:'):
-                n, v = c[5:].split('@')
+                n, v, *mx = c[5:].split('@')
                 if n not in cache: cache[n] = read_mp3(f'se/{n}.mp3')
-                a = cache[n] * 0.34; s0 = int(_at(it, v) * SR); e = min(N, s0 + len(a)); se[s0:e] += a[:e - s0]
+                a = cache[n] * 0.34
+                if mx: a = a[:int(float(mx[0]) * SR)].copy(); k = min(len(a), int(.3 * SR)); a[-k:] *= np.linspace(1, 0, k)  # 長い音は@秒数で切る
+                s0 = int(_at(it, v) * SR); e = min(N, s0 + len(a)); se[s0:e] += a[:e - s0]
     # BGM 区間
     segs = []; cur = None
     for it in items:
@@ -509,8 +511,10 @@ def frame(f):
     mt = spk_track[f] == 2
     me = st['mexpr']
     mi = MIMG[(me, 'o' if (mt and mouth[f]) else 'c')]
-    mbob = int(5 * math.sin(tsec * 2.0 + 1.3)) + (int(4 * abs(math.sin(tsec * 9))) if mt else 0)
-    blend(out, mi, 6, H - ZH + 24 + mbob)
+    hid = bool(FXS and FXS.hide(tsec)); frz = bool(FXS and FXS.frozen(tsec))
+    if frz: mi = get(('frz', me), lambda: np.dstack([np.clip(MIMG[(me, 'c')][:, :, :3].mean(2, keepdims=True) * np.array([[[.62, .44, .48]]]), 0, 255).astype(np.uint8), MIMG[(me, 'c')][:, :, 3:]]))
+    mbob = 0 if frz else int(5 * math.sin(tsec * 2.0 + 1.3)) + (int(4 * abs(math.sin(tsec * 9))) if mt else 0)
+    if not hid: blend(out, mi, 6, H - ZH + 24 + mbob)
     # ずんだもん
     talking = spk_track[f] == 1
     ex = st['zexpr'] if (talking or it['who'] == 'Z') else st['zexpr']
@@ -522,7 +526,7 @@ def frame(f):
     if (sx, sy) != (1, 1): zi = fxm.resize(zi, sx, sy)
     if dy < -400: yy = int(H - ZH + 24 + dy)          # 天井側は頭を基準に
     else: yy = int(H + 24 - zi.shape[0] + dy)
-    blend(out, zi, ZX + (320 - zi.shape[1]) // 2 + dx, yy + (bob if dy == 0 else 0))
+    if not hid: blend(out, zi, ZX + (320 - zi.shape[1]) // 2 + dx, yy + (bob if dy == 0 else 0))
     if FXS:
         FXS.top(out, tsec); qx, qy = FXS.shake(tsec)
         if qx or qy: out = cv2.warpAffine(out, np.float32([[1, 0, qx], [0, 1, qy]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
@@ -550,6 +554,7 @@ if PREVIEW:
 
 build_audio(f'{WK}/mix.wav')
 print('audio done', flush=True)
+if os.environ.get('AUDIO'): sys.exit()  # 音だけ作り直す
 fa, fb = 0, NF
 if RANGE: a, b = RANGE.split('-'); fa, fb = int(float(a) * FPS), int(float(b) * FPS)
 out = f'{WK}/video_{fa}_{fb}.part.mp4'

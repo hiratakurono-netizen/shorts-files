@@ -3,7 +3,7 @@
 # 素材そのものは再配布になるため、このリポジトリには入れない。
 set -u
 W="${1:?作業フォルダを指定}"; mkdir -p "$W/bgm" "$W/se"
-for s in cyber29 cyber45 cyber19 cyber34 orchestra21 orchestra26 piano24 piano31 piano22 fantasy05 fantasy06 fantasy07 fantasy12 fantasy13 acoustic30; do
+for s in cyber29 cyber45 cyber19 cyber34 orchestra21 orchestra26 piano24 piano31 piano22 fantasy05 fantasy06 fantasy07 fantasy12 fantasy13 acoustic30 cyber08 cyber15 cyber30 acoustic11 acoustic15; do
   n=bgm_$s; [ -s "$W/bgm/$n.mp3" ] || curl -sL --max-time 60 -e "https://maou.audio/$n/" -o "$W/bgm/$n.mp3" "https://maou.audio/dl/$n/maou_$n.mp3"
 done
 while read -r p o; do
@@ -53,5 +53,16 @@ battle/handgun-out-bullets1 gunempty
 battle/encount1 encount
 anime/levelup1 levelup
 anime/fall-down1 falldown
+anime/clock-tower-bell1 tower
+battle/magic-circle1 mcircle
+anime/suck1 paku
+anime/flash2 flash
+anime/hyun1 hyun
+anime/nyu1 nyu
+battle/fighting-scene1 fight
+battle/slow-motion1 slowmo
+battle/slow-motion-end1 slowend
+machine/snow-noise1 snow
+anime/shakin1 shakin
 L
 file "$W"/bgm/*.mp3 "$W"/se/*.mp3 | grep -vE 'Audio|MPEG ADTS' && echo "上のファイルは音声ではない（取得失敗）" || echo "音素材OK"
