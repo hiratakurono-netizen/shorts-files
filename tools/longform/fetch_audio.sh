@@ -37,5 +37,21 @@ anime/spotlight1 spotlight
 anime/amount-display1 amount
 anime/teardrop1 tear
 environment/sea-storm1 seastorm
+battle/jump1 jump
+battle/highspeed-movement1 zoom
+battle/punch-middle2 bonk
+battle/landing1 landing
+battle/power-up1 powerup
+battle/dragon-fire1 fire
+battle/bomb1 bomb
+battle/zombie-voice1 zombie1
+battle/zombie-voice2 zombie2
+battle/zombie-death-throes1 zombiedie
+battle/handgun-ready1 gunready
+battle/shot1 shot
+battle/handgun-out-bullets1 gunempty
+battle/encount1 encount
+anime/levelup1 levelup
+anime/fall-down1 falldown
 L
 file "$W"/bgm/*.mp3 "$W"/se/*.mp3 | grep -vE 'Audio|MPEG ADTS' && echo "上のファイルは音声ではない（取得失敗）" || echo "音素材OK"

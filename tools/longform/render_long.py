@@ -44,7 +44,7 @@ for i, row in enumerate(L):
     pre = 1.3 if any(c.startswith('chap:') and not c.startswith('chap:0|') for c in cues) else 0.0
     d = durs[i]['dur']
     items.append({'i': i, 'who': row[0], 'expr': row[1], 'text': row[2], 'cues': cues, 't0': t, 'vs': t + pre, 'dur': d})
-    t += pre + d + GAP
+    t += pre + d + GAP + sum(float(c[5:]) for c in cues if c.startswith('hold:'))
 TOTAL = t + 2.0
 NF = int(TOTAL * FPS)
 print('total sec', round(TOTAL, 1), 'frames', NF, flush=True)
@@ -369,6 +369,16 @@ def metan_icon(active):
 MET = {True: metan_icon(True), False: metan_icon(False)}
 
 # ---------- 音声 ----------
+def _at(it, v):
+    return it['vs'] + (it['dur'] + float(v[1:] or 0) if v.startswith('e') else float(v))
+import fx as fxm
+_ev = []
+for it in items:
+    for c in it['cues']:
+        if c.startswith('fx:'):
+            q = c[3:].split('@'); _ev.append((_at(it, q[1] if len(q) > 1 else '0'), q[0], q[2] if len(q) > 2 else ''))
+FXS = fxm.FX(_ev, blend, dict(ZX=ZX, ZH=ZH, W=W, H=H, PX=PX, PY=PY, PW=PW, PH=PH, F=F, to_bgra=to_bgra)) if _ev else None
+
 SR = 48000
 def read_wav(p):
     with wave.open(p) as w:
@@ -403,6 +413,10 @@ def build_audio(path):
                 if n not in cache: cache[n] = read_mp3(f'se/{n}.mp3')
                 a = cache[n] * (0.38 if n not in ('drumroll', 'despair') else 0.3)
                 s0 = int(it['t0'] * SR); e = min(N, s0 + len(a)); se[s0:e] += a[:e - s0]
+            elif c.startswith('seat:'):
+                n, v = c[5:].split('@')
+                if n not in cache: cache[n] = read_mp3(f'se/{n}.mp3')
+                a = cache[n] * 0.34; s0 = int(_at(it, v) * SR); e = min(N, s0 + len(a)); se[s0:e] += a[:e - s0]
     # BGM 区間
     segs = []; cur = None
     for it in items:
@@ -484,6 +498,7 @@ def frame(f):
     blend(out, get(('hdr', st['year'], st['chap']), lambda: header(st['year'], st['chap'])), 0, 0)
     if st['save'] and kind != 'quote':
         sb = get(('save', st['save']), lambda: save_badge(st['save'])); blend(out, sb, PX + PW - 20 - sb.shape[1], PY + 62)
+    if FXS: FXS.mid(out, tsec)
     # 字幕（話している間＋直後の間）
     blend(out, get(('sub', k), lambda: subtitle(it)), BX, BY - 40)
     # めたん
@@ -495,10 +510,18 @@ def frame(f):
     # ずんだもん
     talking = spk_track[f] == 1
     ex = st['zexpr'] if (talking or it['who'] == 'Z') else st['zexpr']
+    if FXS: ex = FXS.expr(tsec) or ex
     m = 'o' if (talking and mouth[f]) else 'c'
     zi = ZIMG[(ex, m)]
     bob = int(6 * math.sin(tsec * 2.2)) + (int(4 * abs(math.sin(tsec * 9))) if talking else 0)
-    blend(out, zi, ZX + (320 - zi.shape[1]) // 2, H - ZH + 24 + bob)
+    dx, dy, sx, sy = FXS.zun(tsec) if FXS else (0, 0, 1, 1)
+    if (sx, sy) != (1, 1): zi = fxm.resize(zi, sx, sy)
+    if dy < -400: yy = int(H - ZH + 24 + dy)          # 天井側は頭を基準に
+    else: yy = int(H + 24 - zi.shape[0] + dy)
+    blend(out, zi, ZX + (320 - zi.shape[1]) // 2 + dx, yy + (bob if dy == 0 else 0))
+    if FXS:
+        FXS.top(out, tsec); qx, qy = FXS.shake(tsec)
+        if qx or qy: out = cv2.warpAffine(out, np.float32([[1, 0, qx], [0, 1, qy]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
     # 章カード（フェード、点滅なし）
     if it['chapcard'] is not None and tsec < it['vs'] + 0.9:
         n, title = it['chapcard'].split('|')
@@ -509,6 +532,10 @@ def frame(f):
         out = (out.astype(np.float32) * max(0.0, (TOTAL - tsec) / 1.2)).astype(np.uint8)
     return out
 
+if os.environ.get('SHOTS'):
+    os.makedirs(f'{WK}/prev', exist_ok=True)
+    for s in os.environ['SHOTS'].split(','): cv2.imwrite(f'{WK}/prev/s{s}.jpg', frame(int(float(s) * FPS)), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    sys.exit()
 if PREVIEW:
     os.makedirs(f'{WK}/prev', exist_ok=True)
     for s in PREVIEW.split(','):
