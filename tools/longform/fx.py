@@ -167,6 +167,43 @@ def cloud(k):
     for i in range(6): x, y = rnd.uniform(180, 900), rnd.uniform(120, 560); poly(c, [(x + (44 if j % 2 == 0 else 18) * math.sin(j * math.pi / 5), y - (44 if j % 2 == 0 else 18) * math.cos(j * math.pi / 5)) for j in range(10)]); fs(c, (255, 214, 60), 5)
     return arr(s)
 
+# ---- 逆転裁判回の部品（自作の汎用デザイン） ----
+def rrp(c, x, y, w, h, r): c.new_sub_path(); c.arc(x + w - r, y + r, r, -math.pi / 2, 0); c.arc(x + w - r, y + h - r, r, 0, math.pi / 2); c.arc(x + r, y + h - r, r, math.pi / 2, math.pi); c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); c.close_path()
+def lectern():
+    s, c = surf(360, 300)
+    poly(c, [(26, 60), (334, 60), (320, 296), (40, 296)]); fs(c, (126, 78, 44), 7); poly(c, [(60, 92), (300, 92), (290, 280), (70, 280)]); rgb(c, 158, 102, 58); c.fill_preserve(); rgb(c, 84, 50, 28); c.set_line_width(5); c.stroke()
+    rrp(c, 6, 26, 348, 42, 10); fs(c, (184, 124, 72), 7); return arr(s)
+def gavel():
+    s, c = surf(420, 300); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for w, col in ((34, (40, 26, 16)), (22, (190, 130, 76))): c.move_to(130, 110); c.line_to(400, 150); rgb(c, *col); c.set_line_width(w); c.stroke()
+    c.save(); c.translate(110, 108); c.rotate(.15); rrp(c, -46, -92, 92, 184, 14); fs(c, (140, 84, 46), 8)
+    for y in (-66, 48): c.rectangle(-50, y, 100, 18); fs(c, (232, 190, 90), 5)
+    c.restore(); return arr(s)
+def bubble(zside):  # もこもこの吹き出し
+    s, c = surf(1120, 520); col = (120, 190, 70) if zside else (232, 110, 150)
+    P = [(560 + 430 * math.cos(a), 250 + 150 * math.sin(a), 92 + 16 * (i % 2)) for i, a in enumerate(k * math.pi / 8 for k in range(16))]
+    tail = [(820, 360), (1080, 510), (930, 300)] if zside else [(300, 360), (40, 510), (190, 300)]
+    for w, cl in ((22, (30, 34, 30)), (12, col), (-6, (255, 255, 250))):
+        for x, y, r in P: c.arc(x, y, r + w, 0, 7); rgb(c, *cl); c.fill()
+        c.save(); c.translate(560, 250); c.scale(1.75, .62); c.arc(0, 0, 250, 0, 7); c.restore(); c.fill()
+        poly(c, tail); c.set_line_join(cairo.LINE_JOIN_ROUND); c.fill_preserve(); c.set_line_width(max(1, w * 2)); 
+        if w > 0: c.stroke()
+        else: c.new_path()
+    return arr(s)
+def evicon(k):
+    s, c = surf(300, 300); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    if k == 'fork':
+        c.save(); c.translate(150, 150); c.rotate(.5)
+        rrp(c, -10, -10, 20, 140, 10); fs(c, (200, 206, 216), 5); rrp(c, -34, -60, 68, 56, 20); fs(c, (200, 206, 216), 5)
+        for x in (-34, -11, 12): rrp(c, x, -128, 20, 84, 8); fs(c, (214, 220, 230), 5)
+        for x, y, r in ((-22, -112, 22), (4, -96, 26), (20, -122, 18)): c.arc(x, y, r, 0, 7); fs(c, (255, 252, 244), 4)
+        c.restore()
+    else:
+        c.move_to(150, 270); c.curve_to(40, 210, 30, 90, 92, 72); c.curve_to(120, 60, 180, 60, 208, 72); c.curve_to(270, 90, 260, 210, 150, 270); c.close_path(); fs(c, (232, 56, 60), 8)
+        for x, y in ((100, 120), (150, 110), (200, 120), (120, 165), (178, 168), (150, 215)): c.save(); c.translate(x, y); c.scale(.6, 1); c.arc(0, 0, 9, 0, 7); c.restore(); rgb(c, 255, 226, 130); c.fill()
+        poly(c, [(150, 96), (84, 92), (112, 60), (100, 26), (146, 48), (170, 18), (184, 54), (226, 50), (204, 88)]); fs(c, (96, 176, 70), 6)
+    return arr(s)
+
 ease = lambda p: 1 - (1 - min(max(p, 0), 1)) ** 3
 def resize(a, sx, sy=None):
     sy = sx if sy is None else sy
@@ -213,6 +250,69 @@ class FX:
             e = min([x for x, _ in s.by(name + '_end') if x > t0] or [t0 + dflt])
             if t0 <= t < e: return t0, e
         return None
+    def court(s, out, t):
+        G = s.G; W, H = G['W'], G['H']; cx = G['PX'] + G['PW'] // 2
+        v = s.span('court', t, 60)
+        if v:  # 検察側・弁護側の証言台
+            k = ease((t - v[0]) / .45) * min(1, (v[1] - t) / .3)
+            for side, x, lab in (('m', -12, '検察側'), ('z', W - 348, '弁護側')):
+                sq = 0
+                for t0, a in s.by('slam'):
+                    if a == side and 0 <= t - t0 < .5: sq = math.exp(-(t - t0) * 9) * .12 * math.cos((t - t0) * 30)
+                a = resize(s.g('lec', lectern), 1, 1 - sq); y = int(H - a.shape[0] * k + 4); s.b(out, a, x, y); s.text(out, lab, x + 180, y + 180, 54, (255, 240, 210), k)
+                for t0, a_ in s.by('slam'):
+                    u = t - t0
+                    if a_ == side and 0 <= u < .35:
+                        for j in range(9): an = math.pi * (1.08 + .84 * j / 8); r0, r1 = 90 + 260 * u, 150 + 420 * u; ox, oy = x + 180, H - 250; cv2.line(out, (int(ox + 1.3 * r0 * math.cos(an)), int(oy + r0 * math.sin(an))), (int(ox + 1.3 * r1 * math.cos(an)), int(oy + r1 * math.sin(an))), (190, 245, 255), 9, cv2.LINE_AA)
+        for t0, a in s.by('gavel'):  # 木槌（2回打つ）
+            u = t - t0; D = 1.9
+            if 0 <= u < D:
+                al = min(1, u / .15, (D - u) / .25); hit = min(abs(u - .35), abs(u - .8)) if u < .95 else 1; an = -34 * min(1, hit / .22) if u < 1.0 else 0
+                g0 = s.g('gavel', gavel); M = cv2.getRotationMatrix2D((400, 150), an, 1.25); M[0, 2] += 120; M[1, 2] += 400; r = cv2.warpAffine(g0, M, (760, 860)); s.b(out, r, cx - 380, 40, al)
+                b = s.g('gblk', lambda: (lambda q: (rrp(q[1], 8, 12, 304, 46, 12), fs(q[1], (120, 72, 40), 7), arr(q[0]))[2])(surf(320, 70))); s.b(out, b, cx - 370, 648, al)
+                for h in (.35, .8):
+                    w = u - h
+                    if 0 <= w < .25:
+                        for j in range(8): q = math.pi * (1 + j / 7); cv2.line(out, (int(cx - 210 + (150 + 300 * w) * math.cos(q)), int(640 + (40 + 200 * w) * math.sin(q))), (int(cx - 210 + (200 + 520 * w) * math.cos(q)), int(640 + (70 + 380 * w) * math.sin(q))), (170, 235, 255), 8, cv2.LINE_AA)
+        for t0, a in s.by('evid'):  # 証拠品カード
+            u = t - t0; D = 4.4
+            if 0 <= u < D:
+                def mk():
+                    from PIL import Image, ImageDraw
+                    ic, ti, *ls = a.split('/'); im = Image.new('RGBA', (1000, 380), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((5, 5, 994, 374), 20, fill=(250, 244, 226), outline=(110, 72, 40), width=10); d.rounded_rectangle((32, 36, 340, 344), 14, fill=(214, 226, 238), outline=(110, 72, 40), width=6)
+                    d.text((372, 34), '証拠品', font=G['F'](34), fill=(180, 60, 50)); d.text((372, 82), ti, font=G['F'](60), fill=(40, 30, 24)); d.line((372, 168, 960, 168), fill=(110, 72, 40), width=4)
+                    for i, l in enumerate(ls): d.text((372, 188 + 60 * i), l, font=G['F'](42), fill=(50, 40, 34))
+                    im = G['to_bgra'](im); s.b2(im, evicon(ic), 36, 40); return im
+                r = s.g(('ev', a), mk); p = ease(u / .3); s.b(out, r, int(cx - 500 + 900 * (1 - p)), 210, min(1, (D - u) / .25))
+        for t0, a in s.by('shout'):  # 大きな吹き出し  z:せりふ / m:せりふ
+            u = t - t0; D = 1.5
+            if 0 <= u < D:
+                sd, tx = a.split(':'); z = sd == 'z'; k = 1.25 - .25 * ease(u / .14); jx = int(9 * math.sin(u * 60) * max(0, 1 - u / .5)); al = min(1, u / .06, (D - u) / .2)
+                SC = G.get('SC', 1); r = resize(s.g(('bb', z), lambda: bubble(z)), k * SC); s.b(out, r, cx - r.shape[1] // 2 + jx, 330 - r.shape[0] // 2, al); px = min(150, int(900 / len(tx) * SC))
+                s.stext(out, tx, cx + jx, 318, px, (60, 130, 40) if z else (205, 50, 100), al)
+        for t0, a in s.by('verdict'):  # 判決の巻紙と紙吹雪
+            u = t - t0; D = 5.0
+            if 0 <= u < D:
+                def mk():
+                    from PIL import Image, ImageDraw
+                    im = Image.new('RGBA', (330, 700), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle((20, 20, 310, 680), fill=(252, 250, 242), outline=(60, 50, 40), width=6); f = G['F'](240)
+                    for i, ch in enumerate(a): d.text((165 - f.getlength(ch) / 2, 30 + 300 * i), ch, font=f, fill=(24, 20, 20))
+                    return G['to_bgra'](im)
+                r = s.g(('vd', a), mk); h = int(700 * ease(u / .6)); al = min(1, (D - u) / .4)
+                if h > 40: s.b(out, r[:h], cx - 165, 110, al); cv2.rectangle(out, (cx - 178, 110 + h - 22), (cx + 178, 110 + h + 8), (50, 80, 130), -1) if al == 1 else None
+                if al == 1: cv2.rectangle(out, (cx - 178, 104), (cx + 178, 132), (50, 80, 130), -1)
+                C = [(80, 200, 255), (110, 220, 120), (190, 130, 255), (255, 190, 90), (120, 240, 250)]
+                for j in range(130):
+                    q = random.Random(j); w = u - .4 - q.random() * 1.2
+                    if w < 0: continue
+                    x = q.random() * W + 60 * math.sin(w * 2 + j); y = -30 + (240 + 170 * q.random()) * w; ph = w * (4 + 5 * q.random()); hw, hh = 13, 2 + 9 * abs(math.cos(ph)); an = q.random() * 6 + w
+                    if y < H: ca, sa = math.cos(an), math.sin(an); cv2.fillConvexPoly(out, np.array([(x + ca * dx - sa * dy, y + sa * dx + ca * dy) for dx, dy in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))], np.int32), C[j % 5], cv2.LINE_AA)
+    def b2(s, dst, a, x, y): p = dst[y:y + a.shape[0], x:x + a.shape[1]]; k = a[..., 3:4].astype(np.float32) / 255; p[..., :3] = (a[..., :3] * k + p[..., :3] * (1 - k)).astype(np.uint8)
+    def stext(s, out, txt, cx, cy, px, col, alpha=1):
+        def mk():
+            from PIL import Image, ImageDraw
+            f = s.G['F'](px); im = Image.new('RGBA', (int(f.getlength(txt)) + 40, int(px * 1.7)), (0, 0, 0, 0)); ImageDraw.Draw(im).text((20, px * .12), txt, font=f, fill=col, stroke_width=3, stroke_fill=col); return s.G['to_bgra'](im)
+        a = s.g(('st', txt, px, col), mk); s.b(out, a, int(cx - a.shape[1] / 2), int(cy - a.shape[0] / 2), alpha)
     def hide(s, t): return any(t0 + .1 <= t < t0 + 2.5 for t0, _ in s.by('scuffle'))
     def frozen(s, t): return s.span('hidden', t) is not None
     def mid(s, out, t):
@@ -285,7 +385,7 @@ class FX:
         if s.span('tv', t) and t - s.span('tv', t)[0] > .7: return 'shock'
         return None
     def shake(s, t):
-        for n, d, am in (('scorch', .4, 12), ('bonk', .3, 9), ('scuffle', 2.4, 7)):
+        for n, d, am in (('scorch', .4, 12), ('bonk', .3, 9), ('scuffle', 2.4, 7), ('slam', .3, 12), ('shout', .35, 9)):
             for t0, _ in s.by(n):
                 if 0 <= t - t0 < d: k = 1 - (t - t0) / d; return int(am * k * math.sin(t * 70)), int(am * k * math.cos(t * 58))
         for t0, _ in s.by('warp'):
@@ -304,6 +404,7 @@ class FX:
                 for k in range(5):
                     a = u * 5 + k * 2 * math.pi / 5; s.b(out, s.g('star', star), int(cx - 25 + 120 * math.cos(a)), int(y + 26 * math.sin(a)), min(1, (2.6 - u) / .3))
         for t0, txt in s.by('window'): s.window(out, txt, t0, t)
+        s.court(out, t)
         for t0, _ in s.by('mochi'):  # ずんだ餅の雨
             if 0 <= t - t0 < 4.5:
                 for k in range(26):
@@ -319,7 +420,7 @@ class FX:
                     if y < G['H']: a = s.g('mochi', mochi); s.b(out, a if sx == 1 else resize(a, sx, sy), int(x), int(y), min(1, (4.5 - (t - t0)) / .5))
         pe = [x for x, _ in s.by('pudding_end')]; ps = [(t0, a) for t0, a in s.by('pudding') if t0 <= t]
         if ps and not any(ps[-1][0] < x <= t for x in pe):
-            t0, n = ps[-1]; b = 1 + .12 * math.exp(-(t - t0) * 9) * math.cos((t - t0) * 24); a = resize(s.g(('pd', n), lambda: pudding(int(n))), 1.25 / b, 1.25 * b); s.b(out, a, G['ZX'] - 190 - a.shape[1] // 2, 905 - a.shape[0], 1)
+            t0, n = ps[-1]; b = 1 + .12 * math.exp(-(t - t0) * 9) * math.cos((t - t0) * 24); a = resize(s.g(('pd', n), lambda: pudding(int(n))), 1.25 / b, 1.25 * b); s.b(out, a, G.get('PDX', G['ZX'] - 190) - a.shape[1] // 2, G.get('PDY', 905) - a.shape[0], 1)
         for t0, txt in s.by('card'):  # 予告状が回りながら飛んでくる
             u = t - t0; D = 4.2
             if 0 <= u < D:

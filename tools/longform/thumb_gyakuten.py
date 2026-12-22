@@ -1,0 +1,18 @@
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+W,H=1280,720; F=lambda p: ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc',p,index=0)
+src=Image.open('img/2187220/s4.jpg').convert('RGB'); w,h=src.size; src=src.crop((0,0,w,int(h*.66))).resize((1240,int(1240*h*.66/w)),Image.LANCZOS)
+bg=Image.new('RGB',(W,H),(30,14,12)); bg.paste(src,(170,0))
+g=Image.new('L',(W,H),0); d=ImageDraw.Draw(g)
+for x in range(W): d.line((x,0,x,H),fill=int(max(0,min(1,(640-x)/300))*240))
+g2=Image.new('L',(W,H),0); d=ImageDraw.Draw(g2)
+for y in range(H): d.line((0,y,W,y),fill=int(max(0,min(1,(y-360)/95))*255))
+dark=Image.new('RGB',(W,H),(30,14,12)); bg=Image.composite(dark,bg,g); bg=Image.composite(dark,bg,g2).convert('RGBA'); d=ImageDraw.Draw(bg,'RGBA')
+def T(x,y,t,p,c,sw=12): d.text((x,y),t,font=F(p),fill=c,stroke_width=sw,stroke_fill=(16,6,6))
+d.rounded_rectangle((36,28,470,98),14,fill=(180,44,40)); d.text((56,34),'逆転裁判25年の歴史',font=F(43),fill='white')
+T(18,112,'「弁護士は',94,(255,255,255)); T(30,222,'やめたほうが',94,(255,255,255)); T(30,332,'いい」',94,(255,255,255))
+T(24,428,'たった7人',158,(255,222,50),15); T(700,560,'→1,500万本',88,(255,90,80),13) if 0 else None
+T(36,628,'→ 累計1,500万本へ',62,(255,255,255),9)
+z=Image.open('zun/angry_o.png').convert('RGBA'); s=400/z.height; z=z.resize((int(z.width*s),400),Image.LANCZOS)
+sh=Image.new('RGBA',z.size,(0,0,0,0)); sh.paste((255,255,255,255),mask=z.split()[3].filter(ImageFilter.MaxFilter(13)))
+p=(W-z.width-14,316); bg.alpha_composite(sh,p); bg.alpha_composite(z,p); d=ImageDraw.Draw(bg); d.text((W-150,10),'©CAPCOM',font=F(22),fill='white',stroke_width=3,stroke_fill='black')
+bg.convert('RGB').save('サムネ_逆転裁判25年.jpg',quality=93)
