@@ -38,4 +38,4 @@ anime/amount-display1 amount
 anime/teardrop1 tear
 environment/sea-storm1 seastorm
 L
-file "$W"/bgm/*.mp3 "$W"/se/*.mp3 | grep -v Audio && echo "上のファイルは音声ではない（取得失敗）" || echo "音素材OK"
+file "$W"/bgm/*.mp3 "$W"/se/*.mp3 | grep -vE 'Audio|MPEG ADTS' && echo "上のファイルは音声ではない（取得失敗）" || echo "音素材OK"
