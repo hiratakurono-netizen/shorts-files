@@ -38,3 +38,11 @@ summon（small=豆ひとつぶ／big=枝豆の精）、mochi（ずんだ餅の�
 - 魔王魂は無料ダウンロードが1日5曲まで。新しい曲は1日5曲以内にする
 - 100MBを超える動画はGitHubに置けない。vidiq_video_upload の localFile（storage.googleapis.com へ直接送る）を使う（12/22 成功）
 - ペルソナ回の寸劇の量・テンポはユーザーOK（12/22）。以後の長尺の基準にする
+
+## ショート（render_short.py、2026-12-23〜）
+`WORK=work_xs python3 tts_long.py script_x_s.py` → `SCRIPT=script_x_s.py WORK=work_xs python3 render_short.py`。長尺の台本を `from script_x import *` で読み、SH_TITLE（上部の題名）と L だけ書く。1080x1920、40秒前後。quote は縦だと重なるので card を使う。見本 script_gyakuten_s.py / script_persona_s.py
+## 追加した演出（逆転裁判回）
+court〜court_end（証言台）、slam@時刻@z/m（机バン）、gavel（木槌）、evid@時刻@アイコン/題/行/行（証拠品カード。fork か ichigo）、shout@時刻@z:せりふ（大きな吹き出し）、verdict@時刻@無罪（巻紙と紙吹雪）。話者J=裁判長（麒ヶ島宗麟、概要欄に表記）
+- Steamのheader画像は横長で文字が切れるので、余白を付けた hdr.jpg を作って使う
+- 字幕は2行まで。3行になる文は2つに分ける。寸劇は1本の事件として全編に散らし、最後に回収する
+- 所要の目安：7:00開始で長尺・ショートの予約まで約25分（12/23 実績）
