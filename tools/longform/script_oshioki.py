@@ -8,7 +8,7 @@ C2 = '『スーパーダンガンロンパ2 さよなら絶望学園』Steamス�
 C3 = '『ニューダンガンロンパV3 みんなのコロシアイ新学期』Steamストアページより'
 COPYR = '©Spike Chunsoft Co., Ltd. All Rights Reserved.'
 BGMF = {'talk': 'bgm/bgm_acoustic11.mp3', 'mystery': 'bgm/bgm_cyber19.mp3', 'dark': 'bgm/bgm_cyber34.mp3', 'warm': 'bgm/bgm_piano24.mp3',
-        'home': 'bgm/bgm_acoustic30.mp3', 'heavy': 'bgm/bgm_orchestra26.mp3', 'fun': 'bgm/bgm_fantasy05.mp3', 'up': 'bgm/bgm_cyber08.mp3', 'end': 'bgm/bgm_piano31.mp3'}
+        'home': 'bgm/bgm_acoustic30.mp3', 'heavy': 'bgm/own_press_heavy.wav', 'fun': 'bgm/own_press_fun.wav', 'up': 'bgm/bgm_cyber08.mp3', 'end': 'bgm/bgm_piano31.mp3'}
 READ = [('1,000万本', '1000万本'), ('2人', 'ふたり'), ('1回目', 'いっかいめ'), ('2番目', 'にばんめ'), ('5年ほど', 'ごねんほど'), ('…', '、'), ('〜', 'ー'), ('わはは', 'あははっ'), ('」「', '、'), ('ダンガンロンパ』発売', 'ダンガンロンパ、発売'), ('1ぴき', 'いっぴき')]
 KFIX = [("モノ'/ク'マノ", "モノクマノ'"), ("モノ'/クマ'ヤクノ", "モノクマヤクノ'")]
 DICT = [('モノクマの', 'モノクマノ', 0), ('モノクマ役', 'モノクマヤク', 0), ('モノクマ', 'モノクマ', 0), ('小高', 'コダカ', 0), ('和剛', 'カズタカ', 2), ('大山のぶ代', 'オオヤマノブヨ', 5), ('大山さん', 'オオヤマサン', 0), ('小高さん', 'コダカサン', 0), ('寺澤さん', 'テラサワサン', 0), ('石田彰さん', 'イシダアキラサン', 4),
@@ -118,10 +118,14 @@ L = [
 ['M', 'normal', 'おしおきの場面の曲。最初にできたのは、《まじめで重い曲》だった。', 'ev:heavy@2.6', 'o:normal'],
 ['M', 'point', 'でも小高さんは、「もっと、【ふざけた感じ】にしてほしい」とお願いしたの。', 'ev:fun@2.2', 'o:think', 'se:pico@2.4'],
 ['Z', 'hip', 'それって、どれくらい変わるのだ？', 'o:smile'],
-['M', 'smile', '聞きくらべてみましょう。まったく同じ映像に、まずは、重い曲。', 'o:normal', 'bgm:stop'],
-['T', '', '', 'bg:board|conveyor|heavy', 'pos:hide', 'bgm:heavy', 'pause:6.0'],
-['M', 'normal', '次は、楽しい曲。', 'bg:board|music', 'pos:normal', 'bgm:stop', 'o:shock', 'ev:fun@0'],
-['T', '', '', 'bg:board|conveyor|fun', 'pos:hide', 'bgm:fun', 'pause:6.0'],
+['M', 'smile', '聞きくらべてみましょう。まったく同じ映像で、曲だけを変えるわね。', 'o:hip', 'm:nod@0.3'],
+['Z', 'panic', 'って、なんでボクが、しばられてるのだーっ！？', 'bg:board|press|hold', 'pos:monly', 'bgm:stop', 'ev:talk@0', 'ev:quiet@e', 'se:impact@0', 'o:smile', 'hold:0.15'],
+['M', 'scary', 'マグカップの、【おしおき】よ。', 'v:quiet', 'ev:hush@0', 'hold:0.35'],
+['M', 'point', 'まずは、《重い曲》から。', 'hold:0.2'],
+['T', '', '', 'bg:board|press|run|heavy', 'pos:hide', 'bgm:heavy', 'pause:9.4', 'se:motor@0.4', 'se:press@2', 'se:motor@2.4', 'se:press@4', 'se:motor@4.4', 'se:press@6', 'se:motor@6.4', 'se:press@8'],
+['Z', 'panic', 'も、もう終わりなのだ！？', 'bg:board|press|hold', 'pos:monly', 'bgm:stop', 'ev:talk@0', 'ev:quiet@e', 'o:smile'],
+['M', 'smile', 'いいえ。次は、まったく同じ映像で、【楽しい曲】。', 'm:nod@0.2', 'hold:0.2'],
+['T', '', '', 'bg:board|press|run|fun', 'pos:hide', 'bgm:fun', 'pause:9.4', 'se:motor@0.4', 'se:press@2', 'se:motor@2.4', 'se:press@4', 'se:motor@4.4', 'se:press@6', 'se:motor@6.4', 'se:press@8'],
 ['Z', 'scared', '同じ映像なのに…楽しい曲のほうが、逃げられない感じがするのだ…！', 'bg:board|music', 'pos:normal', 'bgm:stop', 'z:shiver@0', 'o:smile', 'ev:fun@0'],
 ['M', 'serious', '重い曲は、「ここは怖い場面ですよ」と教えてくれる。でも、楽しい曲だと…', I(D2, 's2', C2, '.5,.5,1.0>.5,.38,1.45'), 'o:think', 'hold:0.2'],
 ['M', 'secret', '楽しんでいるのは、《相手だけ》。', 'bg:board|aite', 'o:shock', 'z:jump@0.5', 'se:horror@0.6', 'hold:0.5'],

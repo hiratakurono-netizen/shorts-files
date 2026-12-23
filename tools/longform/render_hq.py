@@ -63,7 +63,7 @@ def chara(w, e, m, b):
     return memo(('ch', w, e, m, b), mk)
 bd.ZSPR['panic'] = chara('Z', 'panic', 'h', 0); bd.ZSPR['scared'] = chara('Z', 'scared', 'h', 0)
 # 位置: (x, 頭の上のy, 倍率, 不透明)
-PS = {'normal': dict(Z=(1712, 505, 1, 1), M=(214, 480, 1, 1)), 'hide': dict(Z=(1712, 1120, 1, 0), M=(214, 1120, 1, 0)), 'peek': dict(Z=(1740, 690, .86, 1), M=(186, 670, .86, 1)),
+PS = {'normal': dict(Z=(1712, 505, 1, 1), M=(214, 480, 1, 1)), 'hide': dict(Z=(1712, 1120, 1, 0), M=(214, 1120, 1, 0)), 'monly': dict(Z=(1712, 1120, 1, 0), M=(214, 480, 1, 1)), 'peek': dict(Z=(1740, 690, .86, 1), M=(186, 670, .86, 1)),
       'mclose': dict(Z=(1720, 560, .96, 1), M=(640, 130, 1.72, 1)), 'mstep': dict(Z=(1712, 520, 1, 1), M=(470, 330, 1.3, 1)), 'zrun': dict(Z=(1500, 505, 1, 1), M=(470, 330, 1.3, 1)), 'end': dict(Z=(1690, 470, 1.05, 1), M=(236, 440, 1.05, 1))}
 poss.insert(0, (-1, 'hide'))
 def place(w, ts):
@@ -188,7 +188,7 @@ def rage(s):
     return arr(su)
 def frame(f):
     ts = f / FPS; it = its[idx[f]]; k = bix[f]; b = bgs[k]; g = backdrop(k, ts); d = ts - b['t']
-    if k and d < .2 and b['a'][0] != 'board' or (k and d < .2 and b['a'][1] not in ('exp_b', 'quote', 'conveyor')):  # 場面転換：横にすべる
+    if k and d < .2 and b['a'][0] != 'board' or (k and d < .2 and b['a'][1] not in ('exp_b', 'quote', 'press')):  # 場面転換：横にすべる
         p = eo(d / .2); o = backdrop(k - 1, bgs[k]['t'] - 1e-3); x = int(W * (1 - p)); n = np.empty_like(g); n[:, x:] = g[:, :W - x]; n[:, :x] = o[:, W - x:] if x else o[:, :0]; g = n
     cold = next((ts - a for a, e, n in fxs if n in ('cold', 'clock') and a - .6 <= ts < e), None)
     if cold is not None: q = eo((cold + .6) / .6); gr = cv2.cvtColor(cv2.cvtColor(g, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR); g = cv2.addWeighted(g, 1 - .8 * q, cv2.multiply(gr, np.full_like(gr, 1) * 1, scale=1.), .8 * q, 0); g = vig(cv2.convertScaleAbs(g, alpha=1 - .42 * q), .85)
@@ -229,7 +229,7 @@ def audio(path):
             if c.startswith('se:'):
                 q = c[3:].split('@'); n = q[0]
                 if n not in c_: c_[n] = mp3(f'se/{n}.mp3')
-                a = c_[n] * {'drumroll': .3, 'horror': .26, 'fanfare': .3, 'jajean': .3, 'bomb': .34, 'doon': .42}.get(n, .33)
+                a = c_[n] * {'drumroll': .3, 'horror': .26, 'fanfare': .3, 'jajean': .3, 'bomb': .34, 'doon': .42, 'press': .46, 'motor': .07}.get(n, .33)
                 if len(q) > 2: a = a[:int(float(q[2]) * SR)].copy(); k = min(len(a), int(.25 * SR)); a[-k:] *= np.linspace(1, 0, k)[:, None]
                 s = max(0, int(at(it, q[1] if len(q) > 1 else '0') * SR)); a = a[:N - s]; se[s:s + len(a)] += a
         if any(c.startswith('fx:clock') for c in it['cs']):  # 時計の音（自作）
@@ -238,7 +238,7 @@ def audio(path):
     seg.append((TOTAL, None))
     for (a, b), (e, _) in zip(seg, seg[1:]):
         if not b: continue
-        m = mp3(sc.BGMF[b]); m = m[np.argmax(np.abs(m).max(1) > .02):]; r = np.sqrt(np.mean(m[:SR * 40] ** 2)); solo = b in ('heavy', 'fun'); fo = .35 if solo else .5; s = int(a * SR); n = min(N - s, int((e - a + fo) * SR)); x = np.tile(m, (n // len(m) + 1, 1))[:n] * (.105 if solo else .062) / r; ev = np.ones(n, np.float32); k = int(.08 * SR) if solo else int(.4 * SR); k = min(k, n // 3); ev[:k] = np.linspace(0, 1, k); k2 = min(int(fo * SR), n // 3); ev[-k2:] = np.linspace(1, 0, k2); bg[s:s + n] += x * ev[:, None]
+        m = mp3(sc.BGMF[b]); own = 'own_' in sc.BGMF[b]; m = m if own else m[np.argmax(np.abs(m).max(1) > .02):]; r = np.sqrt(np.mean(m[:SR * 40] ** 2)); solo = b in ('heavy', 'fun'); fo = .35 if solo else .5; s = int(a * SR); n = min(N - s, int((e - a + fo) * SR)); x = np.tile(m, (n // len(m) + 1, 1))[:n] * (.118 if solo else .062) / r; ev = np.ones(n, np.float32); k = int(.004 * SR) if own else int(.4 * SR); k = min(k, n // 3); ev[:k] = np.linspace(0, 1, k); k2 = min(int(fo * SR), n // 3); ev[-k2:] = np.linspace(1, 0, k2); bg[s:s + n] += x * ev[:, None]
     w = int(.18 * SR); dk = np.convolve(duckmap, np.ones(w, np.float32) / w, 'same'); bg *= (1 - .52 * dk)[:, None]
     mix = np.tanh((vo * 1.25 + se + bg) * 1.05) * .95; k = int(.8 * SR); mix[-k:] *= np.linspace(1, 0, k)[:, None]
     with wave.open(path, 'wb') as w_: w_.setnchannels(2); w_.setsampwidth(2); w_.setframerate(SR); w_.writeframes((np.clip(mix, -1, 1) * 32767).astype(np.int16).tobytes())

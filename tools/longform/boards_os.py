@@ -338,23 +338,107 @@ def music(t, ev, arg):
     if fo: put(g, disc((255, 120, 170), ''), 1255, 420, back(P(f_, 0, .35)) * (1 + .03 * math.sin(t * 9)), t * 150); put(g, txt('ふざけた感じ', 'pop', 78, ROSE, WHITE, 14), 1255, 690, back(P(f_, .1, .3)), 3 * math.sin(t * 5))
     return g
 ZSPR = {}
-def conveyor(t, ev, arg):  # 自作の小芝居：ベルトコンベアで「こちょこちょマシン」へ運ばれるずんだもん。曲だけがちがう
-    g = grad((40, 36, 52), (14, 12, 20)).copy(); g = vig(g, .7); k = cl(t / 6.0)
-    belt = shape('belt', W + 200, 120, lambda c: (c.rectangle(0, 0, W + 200, 26), fill(c, (96, 98, 116), 1, INK, 6), c.rectangle(0, 26, W + 200, 60), fill(c, (54, 54, 68), 1, INK, 6), [(c.arc(x, 56, 22, 0, 7), fill(c, (140, 142, 160), 1, INK, 6)) for x in range(40, W + 200, 100)]))
-    blend(g, belt, -((-t * 90) % 100) , 790)
-    def mach(c):
-        rrect(c, 60, 20, 520, 760, 40); fill(c, (150, 60, 84), 1, INK, 12); rrect(c, 20, 330, 420, 450, 60); fill(c, (20, 14, 22), 1, INK, 12)
-        for i in range(6): c.arc(130 + i * 78, 90, 22, 0, 7); fill(c, YEL if i % 2 else (255, 150, 190), 1, INK, 6)
-        rrect(c, 110, 150, 420, 130, 20); fill(c, PAPER, 1, INK, 8)
-    put(g, shape('mach', 640, 800, mach), 1560, 430, 1); put(g, txt('こちょこちょ', 'pop', 64, ROSE), 1560, 245 + 4 * math.sin(t * 9))
-    for i in range(3):  # 羽根
-        fe = shape('fea', 90, 330, lambda c: (c.move_to(45, 8), c.curve_to(98, 90, 84, 220, 45, 250), c.curve_to(6, 220, -8, 90, 45, 8), fill(c, (255, 246, 224), 1, INK, 6), c.move_to(45, 40), c.line_to(45, 325), rgb(c, (150, 120, 90)), c.set_line_width(8), c.stroke()))
-        put(g, fe, 1380 + i * 80, 540 + i * 20, 1, 190 + 26 * math.sin(t * 8 + i * 2), 1, ay=.9)
-    z = ZSPR.get('panic' if int(t * 5) % 2 else 'scared')
-    if z is not None: put(g, z, 330 + 830 * eio(k) , 800, .62, 3 * math.sin(t * 13), 1, ay=.93)
-    heavy = arg.startswith('heavy'); lab = txt('まじめで重い曲', 'mincho', 74, (255, 120, 126), INK, 11) if heavy else txt('楽しい曲', 'pop', 84, (255, 150, 190), WHITE, 0)
-    put(g, lab, 60, 100, 1, 0, 1, ax=0); put(g, txt('※映像は同じ。曲はフリー音源での再現です', 'round', 28, (220, 222, 236)), 64, 170, ax=0)
-    a = cl((t - 5.4) / .6); return dark(g, 1 - a) if a > 0 else g
+PX, BY_ = 1450, 800
+def _slam(t):  # プレスの下がりぐあい 0..1（2秒ごとにドン）
+    for k in (2., 4., 6., 8.):
+        d = t - k
+        if -.13 <= d < 0: return ((d + .13) / .13) ** 2.4
+        if 0 <= d < .32: return 1.
+        if .32 <= d < 1.2: return 1 - eio((d - .32) / .88)
+    return 0.
+def _prog(t): n = math.floor(t / 2); return n + eio((t - 2 * n - .42) / 1.3)
+def gear(r, col, n=12):
+    def f(c):
+        c.translate(r + 8, r + 8); pts = []
+        for i in range(n):
+            for a, q in ((-.30, .84), (-.2, 1.), (.2, 1.), (.30, .84)): th = 2 * math.pi * (i + a) / n; pts.append((r * q * math.cos(th), r * q * math.sin(th)))
+        poly(c, pts); fill(c, col, 1, (10, 12, 16), 7); c.arc(0, 0, r * .34, 0, 7); fill(c, (18, 21, 28), 1, (10, 12, 16), 6)
+        for i in range(5): c.arc(r * .58 * math.cos(i * 1.2566), r * .58 * math.sin(i * 1.2566), r * .1, 0, 7); fill(c, (18, 21, 28))
+    return shape(('gear', r, col, n), 2 * r + 16, 2 * r + 16, f)
+def factory(t):
+    def f(c):
+        rgb(c, (34, 39, 50)); c.paint()
+        for y in range(0, 800, 100):
+            for x in range(-100, W, 200): c.rectangle(x + (y // 100 % 2) * 100 + 3, y + 3, 194, 94); fill(c, (40, 46, 59) if (x // 200 + y // 100) % 3 else (44, 50, 64))
+        c.rectangle(0, 0, W, 46); fill(c, (20, 23, 31)); 
+        for x in range(120, W, 360): c.rectangle(x, 0, 34, 800); fill(c, (26, 30, 40)); [(c.arc(x + 17, y, 6, 0, 7), fill(c, (60, 68, 84))) for y in range(80, 800, 90)]
+        c.rectangle(0, 800, W, 280); fill(c, (18, 20, 27))
+    g = memo('fact', lambda: vig(shape('fact0', W, H, f)[:, :, :3].copy(), .8)).copy()
+    a = 50 * _prog(max(t, 0)); put(g, gear(150, (62, 70, 88)), 250, 240, 1, a * 1.5); put(g, gear(92, (78, 86, 104), 9), 472, 335, 1, -a * 2.4 + 14); put(g, gear(120, (56, 63, 80), 10), 905, 205, 1, a * 1.8)
+    return g
+def obj(k):
+    def box(c):
+        c.rectangle(6, 6, 218, 188); fill(c, (176, 122, 72), 1, INK, 9)
+        for x in (60, 114, 168): c.rectangle(x, 8, 5, 184); fill(c, (96, 62, 34))
+        poly(c, [(12, 170), (190, 12), (218, 12), (218, 30), (40, 190), (12, 190)]); fill(c, (204, 150, 94), 1, INK, 6); c.rectangle(6, 6, 218, 26); fill(c, (204, 150, 94), 1, INK, 6); c.rectangle(6, 168, 218, 26); fill(c, (204, 150, 94), 1, INK, 6)
+    def drum(c):
+        rrect(c, 14, 8, 192, 252, 20); fill(c, (70, 128, 170), 1, INK, 9)
+        for y in (84, 172): rrect(c, 6, y, 208, 18, 9); fill(c, (102, 160, 200), 1, INK, 6)
+        rrect(c, 40, 24, 24, 220, 12); fill(c, (150, 200, 230), .55)
+    def rock(c):
+        poly(c, [(12, 236), (30, 120), (84, 44), (160, 12), (232, 62), (262, 150), (254, 236)]); fill(c, (128, 132, 146), 1, INK, 10); poly(c, [(84, 44), (160, 12), (176, 96), (104, 122)]); fill(c, (162, 166, 180)); poly(c, [(176, 96), (232, 62), (262, 150), (196, 176)]); fill(c, (104, 108, 122))
+        c.move_to(104, 122); c.line_to(92, 190); c.move_to(196, 176); c.line_to(180, 228); rgb(c, INK); c.set_line_width(6); c.stroke()
+    return [shape('ob0', 230, 200, box), shape('ob1', 220, 268, drum), shape('ob2', 274, 246, rock)][k]
+def tiedspr(e, m):
+    def mk():
+        a = cv2.imread(f'hq/zun/{e}_{m}0.png', cv2.IMREAD_UNCHANGED); h, w = a.shape[:2]; out = np.zeros((h + 40, w, 4), np.uint8)
+        def post(c): rrect(c, 296, 30, 92, h - 20, 14); fill(c, (150, 100, 62), 1, INK, 9); [(c.move_to(x, 50), c.line_to(x + 4, h - 10), rgb(c, (110, 70, 42)), c.set_line_width(4), c.stroke()) for x in (322, 344, 366)]; rrect(c, 210, h - 16, 266, 50, 12); fill(c, (120, 78, 48), 1, INK, 9)
+        def rope(c):
+            for y0, x0, x1, n in ((470, 236, 462, 3), (590, 206, 496, 2), (856, 238, 458, 2)):
+                for i in range(n):
+                    y = y0 + i * 36; q = lambda: (c.move_to(x0, y + 4), c.curve_to(x0 + 60, y + 30, x1 - 60, y + 30, x1, y + 2)); c.set_line_cap(1)
+                    q(); rgb(c, INK); c.set_line_width(33); c.stroke(); q(); rgb(c, (224, 184, 116)); c.set_line_width(22); c.stroke(); q(); rgb(c, (166, 122, 66)); c.set_line_width(22); c.set_dash([5, 15]); c.stroke(); c.set_dash([])
+        cv = np.zeros((h + 40, w, 4), np.uint8); base = shape(('tpost', h, w), w, h + 40, post).copy(); al = a[:, :, 3:4].astype(np.float32) / 255; r = base[:h].astype(np.float32); r[:, :, :3] = a[:, :, :3] * al + r[:, :, :3] * (1 - al); r[:, :, 3:4] = 255 * al + r[:, :, 3:4] * (1 - al); base[:h] = r.astype(np.uint8)
+        ro = shape(('trope', h, w), w, h + 40, rope); al = ro[:, :, 3:4].astype(np.float32) / 255; b = base.astype(np.float32); b[:, :, :3] = ro[:, :, :3] * al + b[:, :, :3] * (1 - al); b[:, :, 3:4] = 255 * al + b[:, :, 3:4] * (1 - al); return cv2.resize(b.astype(np.uint8), None, fx=.62, fy=.62, interpolation=cv2.INTER_AREA)
+    return memo(('tied', e, m), mk)
+def pressm(g, d, tr=0, part='back'):  # プレス機
+    if part == 'back':
+        def f(c):
+            for x in (10, 470): c.rectangle(x, 0, 70, 760); fill(c, (74, 80, 98), 1, INK, 9); c.rectangle(x + 14, 0, 12, 760); fill(c, (112, 120, 142))
+            c.rectangle(60, 0, 430, 760); fill(c, (12, 13, 18), .55)
+        blend(g, shape('prb', 550, 768, f), PX - 275, 46); return
+    y = 46 + 505 * d + tr
+    def h_(c):
+        for x in (180, 330): c.rectangle(x, 0, 40, 700); fill(c, (150, 158, 178), 1, INK, 8)
+        rrect(c, 26, 690, 498, 200, 18); fill(c, (88, 95, 116), 1, INK, 11); c.save(); c.rectangle(32, 836, 486, 48); c.clip()
+        for i in range(-1, 14): poly(c, [(i * 44, 890), (i * 44 + 22, 890), (i * 44 + 66, 830), (i * 44 + 44, 830)]); fill(c, (246, 200, 40))
+        c.restore(); c.rectangle(32, 830, 486, 6); fill(c, INK); [(c.arc(x, y, 11, 0, 7), fill(c, (140, 148, 170), 1, INK, 5)) for x in (58, 492) for y in (722, 804)]
+        rrect(c, 120, 716, 310, 96, 12); fill(c, (240, 232, 214), 1, INK, 8)
+    blend(g, shape('prh', 550, 900, h_), PX - 275, y - 700); put(g, txt('おしおき', 'gothic', 58, (170, 16, 34)), PX, y + 62)
+    def top(c): rrect(c, 4, 4, 602, 74, 14); fill(c, (60, 66, 84), 1, INK, 10); [(c.arc(x, 41, 15, 0, 7), fill(c, (226, 44, 54), 1, INK, 5)) for x in (60, 550)]
+    blend(g, shape('prt', 610, 82, top), PX - 305, 0)
+def belt(g, sh):
+    f = lambda c: (c.rectangle(0, 0, W + 200, 28), fill(c, (92, 97, 114), 1, INK, 6), c.rectangle(0, 28, W + 200, 66), fill(c, (44, 47, 58), 1, INK, 6), [(c.arc(x, 61, 24, 0, 7), fill(c, (122, 128, 146), 1, INK, 6), c.arc(x, 61, 7, 0, 7), fill(c, INK), c.rectangle(x + 48, 2, 5, 24), fill(c, INK)) for x in range(50, W + 200, 100)])
+    blend(g, shape('belt2', W + 200, 104, f), (sh % 100) - 100, BY_)
+def press(t, ev, arg):
+    """しばられたずんだもんが、プレス機へ運ばれる（自作）。hold=会話用の止め絵 / run=8秒の本編。曲以外はまったく同じ"""
+    mode, song = (arg.split('|') + [''])[:2]
+    if mode == 'hold':
+        g = factory(0); pressm(g, 0); belt(g, 0); tk = on(ev, 'talk') and not on(ev, 'quiet'); m = 'cho'[int(t * 9) % 3] if tk else 'c'
+        put(g, tiedspr('tiedcry' if tk else 'tied', m), 850 + 5 * math.sin(t * 31) * (1 if tk else .3), BY_ + 10, .92 * (1 + .04 * tk * abs(math.sin(t * 9))), 2.5 * math.sin(t * 11) * (1 if tk else .4), ay=1.); pressm(g, 0, 3 * math.sin(t * 3), 'front'); return vig(g, .55)
+    if t >= 8.0:
+        g = solid((0, 0, 0)); return g
+    p = _prog(t); d = _slam(t); g = factory(t); pressm(g, d); 
+    n = int((t + 1e-6) // 2)  # つぶれた数
+    for k, x0 in enumerate((1150, 850, 550)):
+        x = x0 + 300 * p; o = obj(k)
+        if x > W + 260: continue
+        if n > k:
+            put(g, o, x, BY_ + 6, 1, 0, 1, sx=1.45, sy=.13, ay=1.)
+            for j in range(6): put(g, shape(('chip', k), 40, 40, lambda c, k=k: (poly(c, [(4, 30), (16, 5), (36, 24)]), fill(c, ((204, 150, 94), (102, 160, 200), (150, 154, 168))[k], 1, INK, 5))), x + (j - 2.5) * 74, BY_ - 4 - 9 * (j % 2), .8, j * 70)
+        else: put(g, o, x, BY_ + 4 , 1, 0, 1, ay=1.)
+    fear = cl((t - 2) / 5); e = 'tied' if t < 4.05 or (t % 2) > 1.2 and t < 6 else 'tiedcry'; m = 'h' if (t % .5) < .3 else 'o'
+    if t < 2: m = 'c' if t < 1.2 else 'h'
+    zx = 250 + 300 * p; put(g, tiedspr(e, m), zx + (2 + 5 * fear) * math.sin(t * 47), BY_ + 10, .84, (1.5 + 4.5 * fear) * math.sin(t * 10.5), ay=1.)
+    tr = 4 * math.sin(t * 60) if (t % 2) > 1.45 and d == 0 else 0; pressm(g, d, tr, 'front'); belt(g, 300 * p)
+    k = t - 2 * n
+    if n >= 1 and k < .7:  # 土けむり
+        for j in range(10): sg = -1 if j % 2 else 1; q = eo(k / .7); put(g, shape('dust', 120, 120, lambda c: (c.arc(60, 60, 50, 0, 7), fill(c, (206, 208, 216)))), PX + sg * (200 + (60 + 34 * j) * q), BY_ - 14 - (j * 7 % 40) * q * 1.6, .35 + .8 * q, 0, .55 * (1 - q))
+    z = 1 + .42 * eio((t - 6.1) / 1.75); cx, cy = lerp(W / 2, 1330, eio((t - 6.1) / 1.75)), lerp(H / 2, 470, eio((t - 6.1) / 1.75)); sh = 26 * math.exp(-k * 9) if n >= 1 else 0
+    if z > 1.001 or sh > .4: g = cv2.warpAffine(g, np.float32([[z * 1.0, 0, W / 2 - cx * z + sh * math.sin(t * 90)], [0, z, H / 2 - cy * z + sh * math.sin(t * 77)]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    g = vig(g, .5 + .3 * eio((t - 6) / 2)); a = 1 - .75 * cl((t - 6.4) / 1.2)
+    lab = txt('重い曲', 'mincho', 96, WHITE, INK, 14) if song == 'heavy' else txt('楽しい曲', 'pop', 96, YEL, INK, 14); put(g, txt('♪', 'gothic', 92, WHITE if song == 'heavy' else YEL, INK, 12), 80, 88, 1 + .12 * abs(math.sin(t * math.pi)), 0, a); put(g, lab, 128, 88, 1, 0, a, ax=0); put(g, txt('※2回とも、同じ映像・同じ効果音です（曲と映像は自作の再現）', 'round', 27, (222, 226, 238), INK, 4), 40, 172, 1, 0, a, ax=0)
+    return g
 def four(t, ev, arg):
     w = E(ev, 'wrap'); g = note_bg(t); k = 0 if w < 0 else eio(P(w, 0, .5))
     if E(ev, '1') < .2: put(g, gift(), W / 2, 380 + 6 * math.sin(t * 4), back(P(t, 0, .3)) * (1 - eo(P(t, 1.2, .2))), 4 * math.sin(t * 5))
@@ -397,4 +481,4 @@ def end(t, ev, arg):
     put(g, bubble(900, 520, WHITE, INK, 40), W / 2, 500, back(P(t, .3, .4)))
     put(g, txt('チャンネル登録で、次の「なぜ？」も届きます', 'gothic', 37, INK), W / 2, 330, back(P(t, .45, .3)))
     put(g, txt('※マグカップと枝豆アイスの話は創作です^※発言は要旨です。出典は概要欄にのせています^^VOICEVOX：ずんだもん／四国めたん／青山龍星^春日部つむぎ／九州そら^立ち絵：坂本アヒル　音楽：魔王魂ほか', 'round', 32, (84, 80, 92), None, 0, None, 1.42), W / 2, 530, 1, 0, P(t, .6, .3)); return g
-B = {k: v for k, v in globals().items() if callable(v) and k in 'exp_a exp_b which kikaku flip wrap title kaigi rule graph4 screening quote voices door psycho jintai cast visit daihon words tvhome music conveyor four count relay comment end kurabe aite'.split()}
+B = {k: v for k, v in globals().items() if callable(v) and k in 'exp_a exp_b which kikaku flip wrap title kaigi rule graph4 screening quote voices door psycho jintai cast visit daihon words tvhome music press four count relay comment end kurabe aite'.split()}
