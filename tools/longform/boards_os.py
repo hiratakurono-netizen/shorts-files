@@ -412,7 +412,7 @@ def belt(g, sh):
     blend(g, shape('belt2', W + 200, 104, f), (sh % 100) - 100, BY_)
 def press(t, ev, arg):
     """しばられたずんだもんが、プレス機へ運ばれる（自作）。hold=会話用の止め絵 / run=8秒の本編。曲以外はまったく同じ"""
-    mode, song = (arg.split('|') + [''])[:2]
+    mode, song, off = (arg.split('|') + ['', ''])[:3]; t += float(off or 0)
     if mode == 'hold':
         g = factory(0); pressm(g, 0); belt(g, 0); tk = on(ev, 'talk') and not on(ev, 'quiet'); m = 'cho'[int(t * 9) % 3] if tk else 'c'
         put(g, tiedspr('tiedcry' if tk else 'tied', m), 850 + 5 * math.sin(t * 31) * (1 if tk else .3), BY_ + 10, .92 * (1 + .04 * tk * abs(math.sin(t * 9))), 2.5 * math.sin(t * 11) * (1 if tk else .4), ay=1.); pressm(g, 0, 3 * math.sin(t * 3), 'front'); return vig(g, .55)
@@ -437,6 +437,7 @@ def press(t, ev, arg):
     z = 1 + .42 * eio((t - 6.1) / 1.75); cx, cy = lerp(W / 2, 1330, eio((t - 6.1) / 1.75)), lerp(H / 2, 470, eio((t - 6.1) / 1.75)); sh = 26 * math.exp(-k * 9) if n >= 1 else 0
     if z > 1.001 or sh > .4: g = cv2.warpAffine(g, np.float32([[z * 1.0, 0, W / 2 - cx * z + sh * math.sin(t * 90)], [0, z, H / 2 - cy * z + sh * math.sin(t * 77)]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     g = vig(g, .5 + .3 * eio((t - 6) / 2)); a = 1 - .75 * cl((t - 6.4) / 1.2)
+    if off: return g
     lab = txt('重い曲', 'mincho', 96, WHITE, INK, 14) if song == 'heavy' else txt('楽しい曲', 'pop', 96, YEL, INK, 14); put(g, txt('♪', 'gothic', 92, WHITE if song == 'heavy' else YEL, INK, 12), 80, 88, 1 + .12 * abs(math.sin(t * math.pi)), 0, a); put(g, lab, 128, 88, 1, 0, a, ax=0); put(g, txt('※2回とも、同じ映像・同じ効果音です（曲と映像は自作の再現）', 'round', 27, (222, 226, 238), INK, 4), 40, 172, 1, 0, a, ax=0)
     return g
 def four(t, ev, arg):

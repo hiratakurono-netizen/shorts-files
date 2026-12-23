@@ -48,7 +48,7 @@ def shape(key, w, h, fn):  # cairo で描いた部品をキャッシュ
     return memo(('shape', key), mk)
 # 合成
 def blend(d, s, x, y, a=1.):
-    h, w = s.shape[:2]; x, y = int(round(x)), int(round(y)); x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
+    h, w = s.shape[:2]; x, y = int(round(x)), int(round(y)); x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, d.shape[1]), min(y + h, d.shape[0])
     if x1 <= x0 or y1 <= y0 or a <= .003: return
     s = s[y0 - y:y1 - y, x0 - x:x1 - x]; r = d[y0:y1, x0:x1]
     if s.shape[2] == 3:
@@ -66,7 +66,7 @@ def put(d, s, cx, cy, sc=1., rot=0., a=1., sx=1., sy=1., ay=.5, ax=.5):  # 中�
     r = math.radians(rot); co, si = math.cos(r), math.sin(r); kx, ky = sc * sx, sc * sy
     M = np.array([[co * kx, -si * ky], [si * kx, co * ky]]); o = np.array([w * ax, h * ay])
     cor = np.array([[0, 0], [w, 0], [w, h], [0, h]], float) - o; q = cor @ M.T; mn = np.floor(q.min(0)) - 1; mx = np.ceil(q.max(0)) + 1
-    X0, Y0 = int(max(cx + mn[0], 0)), int(max(cy + mn[1], 0)); X1, Y1 = int(min(cx + mx[0], W)), int(min(cy + mx[1], H))
+    X0, Y0 = int(max(cx + mn[0], 0)), int(max(cy + mn[1], 0)); X1, Y1 = int(min(cx + mx[0], d.shape[1])), int(min(cy + mx[1], d.shape[0]))
     if X1 <= X0 or Y1 <= Y0: return
     tr = np.array([cx - X0, cy - Y0]) - M @ o
     if s.shape[2] == 3: s = np.dstack([s, np.full((h, w), 255, np.uint8)])
