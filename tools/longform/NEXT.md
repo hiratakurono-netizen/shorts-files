@@ -55,3 +55,5 @@
 - 題名：曲を変えただけで怖くなる？ダンガンロンパ「おしおき」のひみつ #shorts
 - 長尺の聞きくらべ場面は 12/24 朝にユーザーOK。長尺19:00、ショート20:00
 - 高品質版の縦は render_hq_short.py（SCRIPT=script_X_s.py WORK=work_Xs OUT=… python3 render_hq_short.py、約2分）
+- **2本とも予約ずみ（12/24 15:04）**：長尺 https://www.youtube.com/watch?v=TVnBY2YfESo 19:00、ショート https://www.youtube.com/watch?v=9b-jZeJfLIg 20:00。もう上げない
+- 12/27：この長尺の流入（関連動画から何回・どの動画から）をWindsorで調べて報告する
