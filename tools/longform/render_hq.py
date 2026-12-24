@@ -6,8 +6,8 @@ from hqlib import *
 SCRIPT, WK = os.environ['SCRIPT'][:-3], os.environ['WORK']; sys.path.insert(0, '.')
 sc = importlib.import_module(SCRIPT); bd = importlib.import_module(os.environ.get('BOARDS', 'boards_os')); cv2.setNumThreads(1 if os.environ.get('RANGE') else 2)
 D = json.load(open(f'{WK}/durs.json')); L = sc.L; GAP = .2; SR = 48000
-COL = {'Z': (120, 200, 60), 'M': (235, 90, 150), 'A': (150, 20, 36), 'B': (240, 110, 160), 'Q': (196, 150, 50), 'S': (196, 150, 50), 'N': (110, 120, 150)}
-NAME = {'Z': 'ずんだもん', 'M': '四国めたん', 'A': '声 A', 'B': '声 B', 'Q': '発言の要旨', 'S': '発言の要旨', 'N': 'ナレーション'}
+COL = {'Z': (120, 200, 60), 'M': (235, 90, 150), 'A': (150, 20, 36), 'B': (240, 110, 160), 'Q': (196, 150, 50), 'S': (196, 150, 50), 'N': (110, 120, 150), 'E': (120, 130, 190)}
+NAME = {'Z': 'ずんだもん', 'M': '四国めたん', 'A': '声 A', 'B': '声 B', 'Q': '発言の要旨', 'S': '発言の要旨', 'N': 'ナレーション', 'E': '作中の言葉（要旨）'}
 # ---- 時間割 ----
 def g1(cs, k, d=None): return next((c[len(k) + 1:] for c in cs if c.startswith(k + ':')), d)
 its = []; t = .12
@@ -51,7 +51,7 @@ for bl in (blinkZ, blinkM):
     while f < NF: bl[f:f + 4] = True; f += int(rng.uniform(70, 150)); 
 # ---- キャラ ----
 SCH = {'Z': .66, 'M': .70}
-ALIAS = {'Z': {'wow': 'happy', 'trouble': 'sad', 'smile': 'happy'}, 'M': {'hip': 'normal', 'happy': 'smile', 'think': 'serious', 'banzai': 'wow', 'scared': 'shock', 'cry': 'sad'}}
+ALIAS = {'Z': {'wow': 'happy', 'trouble': 'sad', 'smile': 'happy'}, 'M': {'hip': 'normal', 'smug': 'smile', 'happy': 'smile', 'think': 'serious', 'banzai': 'wow', 'scared': 'shock', 'cry': 'sad'}}
 def chara(w, e, m, b):
     e = ALIAS[w].get(e, e)
     def mk():
@@ -188,7 +188,7 @@ def rage(s):
     return arr(su)
 def frame(f):
     ts = f / FPS; it = its[idx[f]]; k = bix[f]; b = bgs[k]; g = backdrop(k, ts); d = ts - b['t']
-    if k and d < .2 and b['a'][0] != 'board' or (k and d < .2 and b['a'][1] not in ('exp_b', 'quote', 'press')):  # 場面転換：横にすべる
+    if k and d < .2 and b['a'][0] != 'board' or (k and d < .2 and b['a'][1] not in ('exp_b', 'quote', 'press', 'say')):  # 場面転換：横にすべる
         p = eo(d / .2); o = backdrop(k - 1, bgs[k]['t'] - 1e-3); x = int(W * (1 - p)); n = np.empty_like(g); n[:, x:] = g[:, :W - x]; n[:, :x] = o[:, W - x:] if x else o[:, :0]; g = n
     cold = next((ts - a for a, e, n in fxs if n in ('cold', 'clock') and a - .6 <= ts < e), None)
     if cold is not None: q = eo((cold + .6) / .6); gr = cv2.cvtColor(cv2.cvtColor(g, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR); g = cv2.addWeighted(g, 1 - .8 * q, cv2.multiply(gr, np.full_like(gr, 1) * 1, scale=1.), .8 * q, 0); g = vig(cv2.convertScaleAbs(g, alpha=1 - .42 * q), .85)
