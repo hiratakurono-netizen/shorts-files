@@ -20,6 +20,7 @@ for it in its:
     if g1(it['cs'], 'top'): tops.append((it['t0'], g1(it['cs'], 'top')))
     if g1(it['cs'], 'lab'): labs.append((it['t0'], it['t1'], g1(it['cs'], 'lab'), R.mp3(R.sc.BGMF[g1(it['cs'], 'bgm')], 1)[:, 0]))
     if g1(it['cs'], 'link'): links.append(it['t0'])
+nums = [(it['t0'], it['t1'], g1(it['cs'], 'num').split('|')) for it in its if g1(it['cs'], 'num')]
 R.poss[0] = (-1., 'monly'); cams[0] = (-1., cams[0][1]); tops[0] = (-1., tops[0][1])
 for i, c in enumerate(cams): cams[i] = (*c, cams[i + 1][0] if i + 1 < len(cams) else R.TOTAL)
 def panel(ts, k):
@@ -58,8 +59,10 @@ def frame(f):
             on = it['i'] == 1 or n == 1; q = back((ts - it['t0'] - .1 - .25 * n) / .3) if it['i'] == 1 else 1
             card(g, v, fn, c, on, n, q * (1 + .03 * math.sin(ts * 7 + n) * on))
     if it['text'] and ts >= it['vs'] - .12 or not it['i']: e = eo((ts - it['vs'] + .12) / .14) if it['i'] else 1; blend(g, R.subtitle(it), (VW - R.SUBW) / 2, PY + PH + 6 + 20 * (1 - e), e)
+    for a, e, (n, v, fn, c) in nums:  # 聞きくらべの番号
+        if a <= ts < e: c = {'r': (255, 96, 100), 'y': YEL, 'b': (150, 220, 255)}[c]; q = back((ts - a) / .28); put(g, txt(n, 'gothic', 300, c, INK, 24, (0, 0, 0)), 150, 1560, q); put(g, txt(v, fn, 132, WHITE, INK, 18, (0, 0, 0)), 670, 1500, q); put(g, txt('※3回とも同じ映像・同じ効果音（自作）', 'round', 34, (226, 214, 226), INK, 5), 660, 1650)
     for a in links:
-        if ts >= a + 1.0: put(g, txt('▼ 下の「関連動画」から', 'gothic', 66, YEL, INK, 12, (0, 0, 0)), VW / 2, 1030 + 8 * math.sin(ts * 7), back((ts - a - 1.) / .3))
+        if ts >= a + 1.0: put(g, txt('▼ 下の「関連動画」から', 'gothic', 66, YEL, INK, 12, (0, 0, 0)), VW / 2, (960 if bgs[k]['a'][0] == 'img' else 1030) + 8 * math.sin(ts * 7), back((ts - a - 1.) / .3))
     return g
 if __name__ == '__main__':
     print('ショート', round(R.TOTAL, 1), '秒')

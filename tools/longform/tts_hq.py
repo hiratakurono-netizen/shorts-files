@@ -11,8 +11,25 @@ ZE = {'scared': (76, 1.08, -.01, 1.15, 1.15, 1.0), 'cry': (76, 1.14, 0, 1.4, 1.1
 ME = {'secret': (2, 1.05, -.02, 1.1, 1.05, 1.0), 'serious': (2, 1.06, -.035, 1.05, 1.05, 1.0), 'wow': (2, 1.14, .02, 1.4, 1.05, .85), 'angry': (6, 1.12, .02, 1.5, 1.2, .8), 'jito': (6, 1.0, -.03, .9, 1.05, 1.1),
       'sad': (2, 1.05, -.03, 1.0, 1.05, 1.0), 'smile': (2, 1.1, .01, 1.25, 1.05, .9), 'point': (2, 1.12, .005, 1.3, 1.07, .9)}
 SP = {'quiet': (0, .92, -.045, .72, 1.12, 1.35), 'rage': (6, 1.1, .035, 1.6, 1.22, .75)}
+HEAD2 = re.compile('(^|[。！？…])(さあ|でも|しかも|ところが|ただし|ちなみに|じゃあ|そして|まず|[ABC])$')
+def flow(t):  # FLOW=1：1文を一息で読む。長い文だけ、意味の切れ目の「、」を1つ（とても長ければ2つ）残す
+    o = ''
+    for sen in re.split('(?<=[。！？…])(?=[^。！？…」])', t):
+        cm = [j for j, c in enumerate(sen) if c == '、']; keep = {j for j in cm if HEAD2.search(sen[:j])}; st = max(keep, default=-1) + 1; n = len(sen) - st; body = [j for j in cm if j not in keep]
+        def sc_(j, mid):
+            p = sen[:j]; q = p.count('「') > p.count('」')
+            return abs((j - st) / n - mid) + (.6 if q else 0) + (.5 if re.search('(もっと|とつぜん|とうとう|思いっきり|いちばん|今日は|の|長い|だれが|ぜんぶ)$', p) else 0) - (.12 if re.search('(から|ら|ど|り|て|で|し|とき|のに|けど|は)$', p) else 0)
+        want = [] if n <= 21 else [.5] if n <= 40 else [.34, .67]
+        for m_ in want:
+            c = [j for j in body if j not in keep and 5 <= j - st <= n - 6]
+            if c:
+                j = min(c, key=lambda j: sc_(j, m_))
+                if sc_(j, m_) < .42: keep.add(j)
+        o += ''.join(c for j, c in enumerate(sen) if c != '、' or j in keep)
+    return o
 def reading(t):
     t = re.sub(r'[【】《》^]', '', t)
+    if getattr(sc, 'FLOW', 0): t = flow(t)
     for a, b in sc.READ: t = t.replace(a, b)
     return re.sub(r'[「」『』]', '', t)
 def api(path, q, body=None):
@@ -28,15 +45,18 @@ for i, row in enumerate(sc.L):
     if who == 'T' or not text: durs.append({'i': i, 'who': who, 'dur': pause or 1.0, 'mora': []}); continue
     st = next((c[2:] for c in row[3:] if c.startswith('v:')), None)
     v = SP[st] if st else (ZE.get(ex) if who == 'Z' else ME.get(ex) if who == 'M' else None) or V[who]
-    spk, sp, pit, into, vol, pz = v; rd = reading(text); key = json.dumps([v, rd, getattr(sc, 'KFIX', []) if 'モノクマ' in rd else 0], ensure_ascii=False); f = f'{OUT}/{i:03d}'
+    spk, sp, pit, into, vol, pz = v; rd = reading(text); key = json.dumps([getattr(sc, 'FLOW', 0), v, rd, getattr(sc, 'KFIX', []) if 'モノクマ' in rd or getattr(sc, 'FLOW', 0) else 0], ensure_ascii=False); f = f'{OUT}/{i:03d}'
     if not (os.path.exists(f + '.wav') and os.path.exists(f + '.json') and json.load(open(f + '.json'))['key'] == key):
         q = json.loads(api('audio_query', {'text': rd, 'speaker': spk}))
         ka = q['kana']
         for a, b in getattr(sc, 'KFIX', []): ka = ka.replace(a, b)
         if ka != q['kana']: q['accent_phrases'] = json.loads(api('accent_phrases', {'text': ka, 'speaker': spk, 'is_kana': 'true'})); q['kana'] = ka
         q.update(speedScale=sp, pitchScale=pit, intonationScale=into, volumeScale=vol, outputSamplingRate=48000, prePhonemeLength=.05, postPhonemeLength=.1)
-        for ap in q['accent_phrases']:
-            if ap['pause_mora']: ap['pause_mora']['vowel_length'] = max(.12, ap['pause_mora']['vowel_length'] * pz)
+        FL = getattr(sc, 'FLOW', 0); mk = re.findall('[、。！？…]+', (flow(re.sub(r'[【】《》^]', '', text)) if FL else '').rstrip('。！？…')); ps = [ap for ap in q['accent_phrases'] if ap['pause_mora']]
+        for k, ap in enumerate(ps):
+            L_ = ap['pause_mora']['vowel_length'] * pz
+            if FL: kind = mk[k] if len(mk) == len(ps) else '。'; L_ = min(L_, .20) if kind == '、' else min(max(L_, .30), .42)  # 、=息つぎ 。…=文の切れ目
+            ap['pause_mora']['vowel_length'] = max(.12, L_)
         open(f + '.wav', 'wb').write(api('synthesis', {'speaker': spk}, json.dumps(q).encode()))
         t = .05; mora = []
         for ap in q['accent_phrases']:
