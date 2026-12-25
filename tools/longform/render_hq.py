@@ -65,7 +65,7 @@ bd.ZSPR['panic'] = chara('Z', 'panic', 'h', 0); bd.ZSPR['scared'] = chara('Z', '
 # 位置: (x, 頭の上のy, 倍率, 不透明)
 PS = {'normal': dict(Z=(1712, 505, 1, 1), M=(214, 480, 1, 1)), 'hide': dict(Z=(1712, 1120, 1, 0), M=(214, 1120, 1, 0)), 'monly': dict(Z=(1712, 1120, 1, 0), M=(214, 480, 1, 1)), 'peek': dict(Z=(1740, 690, .86, 1), M=(186, 670, .86, 1)),
       'mclose': dict(Z=(1720, 560, .96, 1), M=(640, 130, 1.72, 1)), 'mstep': dict(Z=(1712, 520, 1, 1), M=(470, 330, 1.3, 1)), 'zrun': dict(Z=(1500, 505, 1, 1), M=(470, 330, 1.3, 1)), 'end': dict(Z=(1690, 470, 1.05, 1), M=(236, 440, 1.05, 1))}
-poss.insert(0, (-1, 'hide'))
+PS.update(getattr(sc, 'PS', {})); poss.insert(0, (-1, 'hide'))
 def place(w, ts):
     k = [i for i, (a, _) in enumerate(poss) if a <= ts]; j = k[-1]; a, n = poss[j]; q = PS[n][w]; p0 = PS[poss[j - 1][1]][w] if j else PS['hide'][w]
     e = eo((ts - a) / (.45 if n != 'mclose' else .3)); return [lerp(u, v, e) for u, v in zip(p0, q)], n, ts - a
@@ -98,10 +98,10 @@ def anger():
     for i in range(4): c.save(); c.rotate(i * math.pi / 2 + .2); c.move_to(12, -46); c.curve_to(10, -14, 14, -10, 46, -12); [(rgb(c, INK), c.set_line_width(22)), (rgb(c, (232, 40, 60)), c.set_line_width(12))]; c.set_line_cap(1); c.stroke(); c.restore()
     return arr(s)
 # ---- 字幕 ----
-SUBW = 1150
+SUBW, SUBH, SUBY, SUBPX = getattr(sc, 'SUB', (1150, 176, 866, 56))
 def subtitle(it):
     def mk():
-        px = 56; s = segs(it['text']); f = F('maru', px); ln = lambda q: sum(f.getlength(c) for c, _ in q)
+        px = SUBPX; s = segs(it['text']); f = F('maru', px); ln = lambda q: sum(f.getlength(c) for c, _ in q)
         while True:
             f = F('maru', px); lines = [s]
             if '^' in it['text']:
@@ -118,10 +118,10 @@ def subtitle(it):
                 lines = [s[:best[1]], s[best[1]:]] if best else None
             if lines: break
             px -= 2
-        bw = SUBW; bh = 176; c0 = COL[it['who']]
-        im = Image.new('RGBA', (bw, bh + 34), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((3, 34, bw - 4, bh + 30), 26, fill=(14, 12, 20, 232), outline=(*c0, 255), width=5)
-        nf = F('round', 32); nm = NAME[it['who']]; w = nf.getlength(nm); d.rounded_rectangle((34, 8, 34 + w + 44, 60), 16, fill=(*c0, 255)); d.text((56, 9), nm, font=nf, fill=WHITE)
-        lh = int(px * 1.26); y = 34 + (bh - 2 - lh * len(lines)) / 2 - (7 if len(lines) == 2 else 3)
+        bw = SUBW; bh = SUBH; c0 = COL[it['who']]
+        T0 = getattr(sc, 'TAGY', 34); im = Image.new('RGBA', (bw, bh + T0), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((3, T0, bw - 4, bh + T0 - 4), 26, fill=(14, 12, 20, 232), outline=(*c0, 255), width=5)
+        nf = F('round', 32 if T0 == 34 else 28); nm = NAME[it['who']]; w = nf.getlength(nm); d.rounded_rectangle((34, 8, 34 + w + 44, 60) if T0 == 34 else (30, 6, 30 + w + 36, 52), 16, fill=(*c0, 255)); d.text((56, 9) if T0 == 34 else (48, 7), nm, font=nf, fill=WHITE)
+        lh = int(px * 1.26); y = T0 + (bh - 2 - lh * len(lines)) / 2 - ((7 if len(lines) == 2 else 3) if T0 == 34 else 2)
         for l in lines:
             x = (bw - sum(f.getlength(c) for c, _ in l)) / 2
             for ch, k in l: d.text((x, y), ch, font=f, fill=EC[k], stroke_width=0); x += f.getlength(ch)
@@ -138,6 +138,7 @@ def img_bg(b, ts):
     p, cap, cam = b['a'][1:4]; q0, q1 = [list(map(float, x.split(','))) for x in cam.split('>')]; k = (ts - b['t']) / (b['e'] - b['t']); k = .55 * eio(k) + .45 * k; cx, cy, z = [lerp(u, v, k) for u, v in zip(q0, q1)]
     z *= 1 + .06 * (1 - eo((ts - b['t']) / .35)); a = src(p); h, w = a.shape[:2]; z = max(z, 1.001); vw, vh = W / z, H / z; x = cl(cx * w - vw / 2, 0, w - vw); y = cl(cy * h - vh / 2, 0, h - vh)
     g = cv2.warpAffine(a, np.float32([[z, 0, -x * z], [0, z, -y * z]]), (W, H), flags=cv2.INTER_LINEAR); blend(g, FADE, 0, H - 420)
+    if getattr(sc, 'SMALLCAP', 0): blend(g, txt(cap + '　' + sc.COPYR, 'round', 22, (236, 238, 246), INK, 5), 8, -6); return g
     s = txt(cap, 'round', 24, (236, 238, 246), INK, 4); blend(g, shape('cap', W, 78, lambda c: (c.rectangle(0, 0, W, 78), rgb(c, (8, 8, 14), .5), c.fill())), 0, 0); blend(g, s, 14, -2); r = txt(sc.COPYR, 'round', 24, WHITE, INK, 4); blend(g, r, 14, 28); return g
 def room(b, ts):
     ng = b['a'][1] == 'night'
@@ -201,7 +202,7 @@ def frame(f):
     else: draw_char(g, 'M', f, it); draw_char(g, 'Z', f, it)
     mg = next(((ts - a) for a, e, n in fxs if n == 'mug' and a <= ts < e + 1.2), None)
     if mg is not None: put(g, bubble(620, 520, WHITE, INK, 60, .86), 880, 360, back(mg / .35)); put(g, mug(True), 880, 290, 1.25 * back(mg / .4), 3 * math.sin(ts * 6)); put(g, txt('ずんだもち補修', 'pop', 54, GREEN, INK, 8), 880, 500, back(P(mg, .25, .3)))
-    if it['text'] and ts >= it['vs'] - .12: e = eo((ts - it['vs'] + .12) / .14); blend(g, subtitle(it), (W - SUBW) / 2, 866 + 22 * (1 - e), e)
+    if it['text'] and ts >= it['vs'] - .12: e = eo((ts - it['vs'] + .12) / .14); blend(g, subtitle(it), (W - SUBW) / 2, SUBY + 22 * (1 - e), e)
     sh = 0
     if rg is not None: sh = 16 * (1 - cl(rg / 1.4)) + 3
     if sh: g = cv2.warpAffine(g, np.float32([[1.02, 0, -19 + sh * math.sin(ts * 71)], [0, 1.02, -11 + sh * .7 * math.sin(ts * 83)]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
