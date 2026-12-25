@@ -41,8 +41,8 @@ def duo(t, ev, arg):  # いままでのロックマン と ゼロ
     if n >= 0: slam(g, txt('？', 'gothic', 330, YEL, INK, 28), W / 2, 400, P(n, 0, .22), 0)
     cap(g); return g
 def quiz(t, ev, arg):
-    g = vig(scr('a3', t, .5), .35); SHORT or put(g, txt('ゼロを、どうやって会社に通した？', 'gothic', 88, WHITE, INK, 20, (0, 0, 0)), W / 2, 110, back(P(t, .1, .3))); ok = E(ev, 'ok')
-    for i, (n, s) in enumerate((('a', 'OKが出るまで、頼みつづけた'), ('b', '発売まで、だまっていた'), ('c', '「脇役です」と言って出した'))):
+    g = vig(scr('a3', t, .5), .35); SHORT or put(g, txt('ゼロをどうやって会社に通した？', 'gothic', 88, WHITE, INK, 20, (0, 0, 0)), W / 2, 110, back(P(t, .1, .3))); ok = E(ev, 'ok')
+    for i, (n, s) in enumerate((('a', 'OKが出るまで頼みつづけた'), ('b', '発売までだまっていた'), ('c', '「脇役です」と言って出した'))):
         v = E(ev, n); y = 290 + i * 170
         if v < 0: continue
         hit = ok >= 0 and n == 'c'; al = .35 if ok >= 0 and n != 'c' else 1; q = back(P(v, 0, .3)) * (1 + (.04 * math.sin(t * 8) if hit else 0))
@@ -60,7 +60,7 @@ def plan(t, ev, arg):  # 作戦：だれが、だれを描いたか
 ST = (('X', '助ける', 'cov1', (.05, .22, .60, .62)), ('X2', '復活', 'cov5', (.42, .0, 1., .5)), ('X3', '動かせる', 'ban5', (.77, 0, .98, .97)), ('X4', 'もう一人の主人公', 'b2', (.38, .13, .60, .47)), ('ゼロ', '主人公', 'z0', (.10, .0, .95, .85)))
 def steps(t, ev, arg):  # 少しずつ、主役へ
     g = scr('b2', t, .6, blur=6); n = int(arg or 4); w = 340
-    put(g, txt('ゼロは、少しずつ主役へ', 'gothic', 78, WHITE, INK, 18, (0, 0, 0)), W / 2, 110, back(P(t, .05, .3)))
+    put(g, txt('ゼロは少しずつ主役へ', 'gothic', 78, WHITE, INK, 18, (0, 0, 0)), W / 2, 110, back(P(t, .05, .3)))
     for i, (a, b, im, bx) in enumerate(ST[:n]):
         s = E(ev, str(i + 1)); x = W / 2 + (i - (n - 1) / 2) * (w + 26); y = 505 - i * 48
         if s < 0: continue
@@ -79,13 +79,59 @@ def last(t, ev, arg):  # 最後の相手
     put(g, txt('VS', 'gothic', 140, YEL, INK, 22, (0, 0, 0)), W / 2, 440, back(P(t, .3, .3)), -6)
     if x_ >= 0 and c_ < 0: lab(g, 'エックス本人', 1310, 740, BLUE, back(P(x_, 0, .3)), 76, 2)
     if c_ >= 0: lab(g, 'エックスのコピー', 1290, 740, (96, 60, 150), back(P(c_, 0, .3)), 72, 2)
-    if on(ev, 'month'): slam(g, txt('発売の、およそ1か月前', 'gothic', 88, WHITE, RED, 22, (0, 0, 0)), W / 2, 110, P(E(ev, 'month'), 0, .22), -3)
+    if on(ev, 'month'): slam(g, txt('発売のおよそ1か月前', 'gothic', 88, WHITE, RED, 22, (0, 0, 0)), W / 2, 110, P(E(ev, 'month'), 0, .22), -3)
+    cap(g); return g
+# ---- 章の見出し：しゃべらない3秒。題の画面と同じ組み方で、動きだけ毎回変える ----
+def words(g, t, ls, x, side=-2, mode='pop', t0=.15, step=.32):  # ls = [(字, 書体, 大きさ, 色, y)]
+    for i, (s, fn, px, col, y) in enumerate(ls):
+        p = P(t, t0 + step * i, .3); a = txt(s, fn, px, col, INK, 24, (0, 0, 0))
+        if mode == 'pop': put(g, a, x, y, back(p), side)
+        elif mode == 'slide': put(g, a, x - 900 * (1 - eo(p)), y, 1, side, cl(p * 4))
+        elif mode == 'slam': slam(g, a, x, y, p, side)
+        elif mode == 'fade': put(g, a, x, y + 40 * (1 - eo(p)), 1, side, p)
+def mosaic(g, n):
+    if n < 2: return g
+    return cv2.resize(cv2.resize(g, (max(2, W // n), max(2, H // n)), interpolation=cv2.INTER_AREA), (W, H), interpolation=cv2.INTER_NEAREST)
+SIDE = lambda left: memo(('side', left), lambda: shape(('sd', left), W, H, lambda c: [(c.rectangle(x if left else W - x - 8, 0, 8, H), rgb(c, (6, 8, 24), .86 * (1 - x / 1150) ** .7), c.fill()) for x in range(0, 1150, 8)]))
+R3 = (255, 96, 100)
+def card(t, ev, arg):
+    if arg == '1':  # ドット絵のモザイクで、昔のロックマン → ロックマンX
+        k = P(t, .5, .7); g = mosaic(scr('k0', t, 1, (.5, .32, 1.0, 1.05)), int(1 + 70 * eio(k))) if t < 1.2 else mosaic(scr('a2', t, 1, (.62, .4, 1.0, 1.1)), int(1 + 70 * (1 - eio(P(t, 1.2, .7)))))
+        blend(g, SIDE(True), 0, 0); words(g, t, (('1993年', 'gothic', 150, WHITE, 260), ('ロックマンを', 'gothic', 138, YEL, 490), ('作り直せ', 'mincho', 190, R3, 740)), 560)
+    elif arg == '2':  # ハンコ
+        g = scr('a3', t, .4, blur=5); put(g, panel(*ZF, 780, 740, REDZ, 14), 480 - 500 * (1 - eo(P(t, 0, .35))), 540, 1 + .012 * t, -3); slam(g, txt('NG？', 'gothic', 270, YEL, INK, 40, (0, 0, 0)), 490, 620, P(t, 1.35, .22), -12)
+        words(g, t, (('このままだと', 'gothic', 110, WHITE, 270), ('会社に', 'gothic', 190, YEL, 480), ('止められる', 'mincho', 170, R3, 740)), 1370, 2)
+    elif arg == '3':  # スポットライト
+        n = 1040; a = memo('cv3', lambda: cv2.resize(raw('cov1'), (n, n), interpolation=cv2.INTER_AREA)); g = np.full((H, W, 3), (30, 14, 10), np.uint8); X0, Y0 = 60, 20; g[Y0:Y0 + n, X0:X0 + n] = a
+        p = eio(P(t, .9, .6)); q = eio(P(t, 1.9, .5)); cx = lerp(X0 + .535 * n, X0 + .27 * n, p); cy = lerp(Y0 + .62 * n, Y0 + .40 * n, p); r = lerp(150, 190, p) + 40 * q; m = memo(('spot', int(cx), int(cy), int(r)), lambda: cv2.merge([cv2.GaussianBlur(cv2.circle(np.full((H // 4, W // 4), 46, np.uint8), (int(cx / 4), int(cy / 4)), int(r / 4), 255, -1), (0, 0), 3)] * 3)); g = cv2.multiply(g, cv2.resize(m, (W, H)), scale=1 / 255.)
+        words(g, t, (('脇役なのに', 'gothic', 136, WHITE, 270), ('いちばん', 'gothic', 176, YEL, 490), ('おいしい', 'mincho', 206, R3, 750)), 1480, 2, 'fade', 1.0)
+    elif arg == '4':  # バラバラのかけらが集まる
+        g = scr('ban5', t, .45, blur=6); w, h = 840, 760; a = panel(*ZF, w, h, REDZ, 14); rg = memo('rg4', lambda: np.random.default_rng(4).uniform(-1, 1, (12, 3)))
+        for i in range(12):
+            c_, r_ = i % 4, i // 4; d = a[r_ * h // 3:(r_ + 1) * h // 3, c_ * w // 4:(c_ + 1) * w // 4]; p = eio(P(t, .45 + .05 * i, .6)); x = 1420 + (c_ - 1.5) * w / 4; y = 530 + (r_ - 1) * h / 3; put(g, d, x + rg[i, 0] * 620 * (1 - p), y + rg[i, 1] * 460 * (1 - p), 1, rg[i, 2] * 150 * (1 - p))
+        words(g, t, (('でも', 'gothic', 130, WHITE, 270), ('ゼロは', 'gothic', 210, YEL, 490), ('終わらない', 'mincho', 176, R3, 750)), 520, -2, 'slide')
+    elif arg == '5':  # 年が進む → セイバーで切りひらく
+        y_ = int(1993 + 9 * eio(P(t, .2, 1.3))); g = scr('a2', t, .42, (.55, .4, 1.0, 1.05)); k = eio(P(t, 1.6, .35))
+        if k: n_ = np.full((H, W, 3), memo('z0w', lambda: int(raw('z0')[40, 200].mean())), np.uint8); put(n_, raw('z0'), 1430, 540 + 60, .90 + .01 * (t - 1.6)); m = np.zeros((H, W), np.uint8); xs = 2600 * k; cv2.fillPoly(m, [np.int32([(W, 0), (W - xs + 700, 0), (W - xs, H), (W, H)])], 255); m = memo(('sl', int(xs)), lambda: m) if k < 1 else memo('sl1', lambda: cv2.fillPoly(np.zeros((H, W), np.uint8), [np.int32([(W, 0), (1150, 0), (760, H), (W, H)])], 255)); g = np.where(m[:, :, None] > 0, n_, g); 
+        if k: xa, xb = (W - xs + 700, W - xs) if k < 1 else (1150, 760); cv2.line(g, (int(xa), 0), (int(xb), H), (150, 255, 170), 26, cv2.LINE_AA); cv2.line(g, (int(xa), 0), (int(xb), H), (245, 255, 245), 9, cv2.LINE_AA)
+        put(g, txt(str(y_), 'gothic', 250, WHITE, INK, 30, (0, 0, 0)), 500, 330, 1 + .05 * math.sin(math.pi * P(t, 1.45, .25)), -2); words(g, t, (('その日が', 'gothic', 120, YEL, 590), ('来た', 'mincho', 230, R3, 810)), 440, -2, 'pop', 1.7)
+    elif arg == '6':  # ブラインドが開く
+        a = scr('b2', t, .25, blur=8); n_ = scr('z3', t, .8, (.5, .62, 1.0, 1.08)); g = a; N = 12; q = H / N
+        for i in range(N): p = eo(P(t, .15 + .05 * i, .45)); y0 = int(i * q); g[y0:y0 + int(q * p + .5)] = n_[y0:y0 + int(q * p + .5)]
+        blend(g, SIDE(True), 0, 0, .9); words(g, t, (('じつは', 'gothic', 130, WHITE, 270), ('もう1つ', 'gothic', 200, YEL, 490), ('裏話がある', 'mincho', 166, R3, 750)), 520, -2, 'fade', .7)
+    elif arg == '7':  # 冒頭の題にもどって、答え合わせ
+        g = title(t + 1.6, {}, ''); slam(g, txt('答え合わせ', 'gothic', 170, YEL, INK, 36, (0, 0, 0)), 1420, 800, P(t, .9, .22), -7); return g
+    elif arg == '8':  # 赤い側が、画面の半分まで押しかえす
+        g = scr('af', t, .8, (.66, .4, 1.15, 1.2)); k = eio(P(t, 1.0, .45)); x = lerp(1840, 940, k) + 14 * math.sin(t * 9) * (1 - k); n_ = scr('ban1', t, .95, (.86, .5, 1.0, 1.04)); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.int32([(x + 150, 0), (W, 0), (W, H), (x - 150, H)])], 255); g = np.where(m[:, :, None] > 0, n_, g); cv2.line(g, (int(x + 150), 0), (int(x - 150), H), YEL[::-1], 20, cv2.LINE_AA)
+        words(g, t, (('ところが', 'gothic', 130, WHITE, 250), ('1997年', 'gothic', 210, YEL, 480)), 480, -3, 'pop', .1, .35); put(g, txt('大逆転', 'mincho', 250, R3, INK, 26, (0, 0, 0)), W / 2, 800, back(P(t, 1.4, .3)), -3)
+    elif arg == 'ok':  # 作戦成功
+        g = scr('ban1', t, .5, (.45, .5, 1.0, 1.05), blur=4); confetti(g, t + 1, 50); put(g, panel(*XF, 520, 480, BLUE), 420, 600, back(P(t, .1, .3)), -4); put(g, panel(*ZF, 520, 480, REDZ), 1500, 600, back(P(t, .25, .3)), 4); words(g, t, (('作戦', 'gothic', 220, WHITE, 330), ('成功', 'gothic', 300, YEL, 640)), W / 2, -3, 'slam', .4, .35)
     cap(g); return g
 def matome(t, ev, arg):
     a, b = E(ev, 'a'), E(ev, 'b'); g = scr('zb', t, .7, (.5, .5, 1.0, 1.08)); put(g, panel(*ZF, 620, 560, REDZ), 1450, 440, back(P(t, 0, .3)) * (1 + .01 * t), 3)
-    if a < 0: put(g, txt('ゼロは、なぜ^主人公に^なれなかった？', 'gothic', 120, YEL, INK, 22, (0, 0, 0)), 620, 430, back(P(t, .2, .3)), -2)
-    elif b < 0: put(g, txt('主人公だと言えば、^【会社に止められる】から', 'gothic', 78, WHITE, INK, 20, (0, 0, 0)), 610, 430, back(P(a, 0, .3)), -2)
-    else: put(g, txt('脇役は、^【出番を待っている人】', 'gothic', 92, WHITE, INK, 22, (0, 0, 0)), 610, 420, back(P(b, 0, .3)), -2); put(g, txt('※この動画の考えです', 'round', 30, WHITE, INK, 6), 610, 680)
+    if a < 0: put(g, txt('ゼロはなぜ^主人公に^なれなかった？', 'gothic', 120, YEL, INK, 22, (0, 0, 0)), 620, 430, back(P(t, .2, .3)), -2)
+    elif b < 0: put(g, txt('主人公だと言えば^【会社に止められる】から', 'gothic', 78, WHITE, INK, 20, (0, 0, 0)), 610, 430, back(P(a, 0, .3)), -2)
+    else: put(g, txt('脇役は^【出番を待っている人】', 'gothic', 92, WHITE, INK, 22, (0, 0, 0)), 610, 420, back(P(b, 0, .3)), -2); put(g, txt('※この動画の考えです', 'round', 30, WHITE, INK, 6), 610, 680)
     cap(g); return g
 def comment(t, ev, arg):
     g = scr('ban5', t, .6, blur=5); q = back(P(t, .05, .3)); r = back(P(t, .7, .3)); put(g, panel(*XF, 580, 540, BLUE), 610, 430, q, -2 + math.sin(t * 2)); put(g, panel(*ZF, 580, 540, REDZ), 1310, 430, r, 2 + math.sin(t * 2 + 2)); lab(g, 'エックス派', 640, 735, BLUE, q, 92); lab(g, 'ゼロ派', 1290, 735, REDZ, r, 92, 2)
@@ -93,4 +139,4 @@ def comment(t, ev, arg):
 def end(t, ev, arg):
     g = scr('hd', t, .55, (.5, .5, 1.0, 1.06)); put(g, txt('ご視聴ありがとうございました', 'pop', 92, WHITE, (30, 60, 130), 18, (0, 0, 0)), W / 2, 110, back(P(t, .1, .4))); put(g, bubble(980, 600, WHITE, INK, 40), W / 2, 500, back(P(t, .3, .4)), 0, .95)
     put(g, txt('チャンネル登録で、次の「なぜ？」も届きます', 'gothic', 38, INK), W / 2, 290, back(P(t, .45, .3))); put(g, txt('※発言は要旨です。出典は概要欄にのせています^^ゲーム画像：©CAPCOM（公式ストアの画像より）^VOICEVOX：ずんだもん／四国めたん^青山龍星^立ち絵：坂本アヒル　音楽：魔王魂^効果音：効果音ラボ', 'round', 32, (84, 80, 92), None, 0, None, 1.4), W / 2, 520, 1, 0, P(t, .6, .3)); return g
-B = {k: v for k, v in globals().items() if callable(v) and k in 'cover title say duo quiz plan steps cmp5 last matome comment end'.split()}
+B = {k: v for k, v in globals().items() if callable(v) and k in 'cover title say duo quiz plan steps cmp5 last matome comment end card'.split()}

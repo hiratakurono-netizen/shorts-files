@@ -1,11 +1,11 @@
 # 高品質版レンダラ：画面いっぱいの映像＋生きたキャラ＋図解（boards_*.py）。SCRIPT= WORK= BOARDS= [SHOTS=秒,..] [RANGE=a-b] [AUDIO=1]
 import budoux
 BP = budoux.load_default_japanese_parser()
-import os, sys, json, wave, subprocess, importlib
+import os, re, sys, json, wave, subprocess, importlib
 from hqlib import *
 SCRIPT, WK = os.environ['SCRIPT'][:-3], os.environ['WORK']; sys.path.insert(0, '.')
 sc = importlib.import_module(SCRIPT); bd = importlib.import_module(os.environ.get('BOARDS', 'boards_os')); cv2.setNumThreads(1 if os.environ.get('RANGE') else 2)
-D = json.load(open(f'{WK}/durs.json')); L = sc.L; GAP = .2; SR = 48000
+D = json.load(open(f'{WK}/durs.json')); L = sc.L; GAP = getattr(sc, 'GAP', .2); SR = 48000
 COL = {'Z': (120, 200, 60), 'M': (235, 90, 150), 'A': (150, 20, 36), 'B': (240, 110, 160), 'Q': (196, 150, 50), 'S': (196, 150, 50), 'N': (110, 120, 150), 'E': (120, 130, 190)}
 NAME = {'Z': 'ずんだもん', 'M': '四国めたん', 'A': '声 A', 'B': '声 B', 'Q': '発言の要旨', 'S': '発言の要旨', 'N': 'ナレーション', 'E': '作中の言葉（要旨）'}
 # ---- 時間割 ----
@@ -99,32 +99,49 @@ def anger():
     return arr(s)
 # ---- 字幕 ----
 SUBW, SUBH, SUBY, SUBPX = getattr(sc, 'SUB', (1150, 176, 866, 56))
+PUNC = getattr(sc, 'NOPUNC', 0)  # 1=字幕に「、」「。」を出さない（声の間はそのまま）
+HEADW = re.compile('([0-9]年|おお|ずんだもん|でも|しかも|そして|まず|あっ|えっ|ところが|すると|じゃあ|ただし|実は|さて|そう|もし|ちなみに|ほら|正解は|ヒントは|それとも|うーん|こうして|とうとう|今すぐ|[ABC])$')
+def strip_punc(s):  # [(字, 色)] → 「、」は消す（つなぎ言葉の後だけ、すき間）、文の切れ目の「。」はすき間
+    o = []; raw = ''.join(c for c, _ in s)
+    for j, (c, k) in enumerate(s):
+        if c == '、':
+            if HEADW.search(raw[:j]) and o: o.append(('\u2005', k))
+        elif c == '。':
+            if j + 1 < len(raw) and o and o[-1][0] not in '…': o.append(('\u2003', k))
+        else: o.append((c, k))
+    while o and o[-1][0] in '\u2005\u2003': o.pop()
+    while o and o[0][0] in '\u2005\u2003': o.pop(0)
+    return o
+def cw(f, c, px): return px * .34 if c == '\u2005' else px * .7 if c == '\u2003' else f.getlength(c)
 def subtitle(it):
     def mk():
-        px = SUBPX; s = segs(it['text']); f = F('maru', px); ln = lambda q: sum(f.getlength(c) for c, _ in q)
+        px = SUBPX; s = segs(it['text']); lim = SUBW - 60; cl_ = strip_punc if PUNC else (lambda q: q)
         while True:
-            f = F('maru', px); lines = [s]
+            f = F('maru', px); ln = lambda q: sum(cw(f, c, px) for c, _ in cl_(q)); lines = [s]
             if '^' in it['text']:
                 lines = [[]]
                 for q in s: lines.append([]) if q[0] == '^' else lines[-1].append(q)
-                if max(map(ln, lines)) > SUBW - 60: lines = None
-            elif ln(s) > SUBW - 70:
+                if max(map(ln, lines)) > lim: lines = None
+            elif ln(s) > lim - 10:
                 raw = ''.join(c for c, _ in s); cuts = np.cumsum([len(x) for x in BP.parse(raw)])[:-1]; tot = ln(s); best = None
                 for j in cuts:
                     c, nx = raw[j - 1], raw[j]
                     if nx in '、。！？」』）…ー〜' or c in '「『（': continue
                     dep = raw[:j].count('「') - raw[:j].count('」') + raw[:j].count('『') - raw[:j].count('』'); a = ln(s[:j])
-                    if max(a, tot - a) <= SUBW - 60: v = abs(a / tot - .5) * .8 + (0 if c in '。！？' else .03 if c in '、…' else .14) + (.12 if dep else 0); best = min(best, (v, j)) if best else (v, j)
+                    if max(a, tot - a) <= lim: v = abs(a / tot - .5) * .8 + (0 if c in '。！？' else .03 if c in '、…' else .14) + (.12 if dep else 0); best = min(best, (v, j)) if best else (v, j)
                 lines = [s[:best[1]], s[best[1]:]] if best else None
             if lines: break
             px -= 2
+        lines = [cl_(l) for l in lines]
         bw = SUBW; bh = SUBH; c0 = COL[it['who']]
         T0 = getattr(sc, 'TAGY', 34); im = Image.new('RGBA', (bw, bh + T0), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((3, T0, bw - 4, bh + T0 - 4), 26, fill=(14, 12, 20, 232), outline=(*c0, 255), width=5)
         nf = F('round', 32 if T0 == 34 else 28); nm = NAME[it['who']]; w = nf.getlength(nm); d.rounded_rectangle((34, 8, 34 + w + 44, 60) if T0 == 34 else (30, 6, 30 + w + 36, 52), 16, fill=(*c0, 255)); d.text((56, 9) if T0 == 34 else (48, 7), nm, font=nf, fill=WHITE)
         lh = int(px * 1.26); y = T0 + (bh - 2 - lh * len(lines)) / 2 - ((7 if len(lines) == 2 else 3) if T0 == 34 else 2)
         for l in lines:
-            x = (bw - sum(f.getlength(c) for c, _ in l)) / 2
-            for ch, k in l: d.text((x, y), ch, font=f, fill=EC[k], stroke_width=0); x += f.getlength(ch)
+            x = (bw - sum(cw(f, c, px) for c, _ in l)) / 2
+            for ch, k in l:
+                if ch not in '\u2005\u2003': d.text((x, y), ch, font=f, fill=EC[k], stroke_width=0)
+                x += cw(f, ch, px)
             y += lh
         return bgra(im)
     return memo(('sub', it['i']), mk)
