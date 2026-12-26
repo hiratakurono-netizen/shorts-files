@@ -39,8 +39,14 @@ def base(ts):
 def card(g, v, fn, c, on, n, z):
     put(g, shape(f'songcard{n}{on}', 520, 144, lambda q: (rrect(q, 6, 6, 508, 132, 26), fill(q, (30, 14, 30), 1, c if on else (96, 84, 100), 8))), 775, 1440 + 170 * n, z); put(g, txt(v, fn, 78, c if on else (120, 108, 124), INK, 8), 775, 1440 + 170 * n, z)
 def frame(f):
-    ts = f / FPS; it = its[R.idx[f]]; k = R.bix[f]; g = base(ts); p = panel(ts, k); d = ts - bgs[k]['t']
-    if k and d < .16 and bgs[k]['a'][1] != 'press': x = int(VW * (1 - eo(d / .16))); o = panel(bgs[k]['t'] - 1e-3, k - 1); n = np.empty_like(p); n[:, x:] = p[:, :VW - x]; n[:, :x] = o[:, VW - x:] if x else o[:, :0]; p = n
+    if hasattr(R.bd, 'C'): R.bd.C.FR = f
+    ts = f / FPS; it = its[R.idx[f]]; k = R.bix[f]; CT = lambda j: bgs[j]['a'][1][:2] == 'ct'
+    if CT(k):  # 学級裁判：画面いっぱい
+        g = R.CONV(bgs[k], ts)
+        if it['text'] and ts >= it['vs'] - .12 and 'nosub:1' not in it['cs']: e = eo((ts - it['vs'] + .12) / .14); blend(g, R.subtitle(it), (VW - R.SUBW) / 2, 1255 + 20 * (1 - e), e)
+        return g
+    g = base(ts); p = panel(ts, k); d = ts - bgs[k]['t']
+    if k and d < .16 and not CT(k - 1) and bgs[k]['a'][1] != 'press': x = int(VW * (1 - eo(d / .16))); o = panel(bgs[k]['t'] - 1e-3, k - 1); n = np.empty_like(p); n[:, x:] = p[:, :VW - x]; n[:, :x] = o[:, VW - x:] if x else o[:, :0]; p = n
     g[PY:PY + PH] = p; g[PY - 8:PY] = TC[::-1]; g[PY + PH:PY + PH + 8] = TC[::-1]
     a, v = [x for x in tops if x[0] <= ts + 1e-6][-1]; q = back((ts - a) / .28) if a > .2 else 1; ls = v.split('^')
     for i, l in enumerate(ls):

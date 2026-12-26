@@ -4,6 +4,7 @@ from hqlib import *
 from boards_os import E, on
 import boards_os as o
 ZSPR = o.ZSPR; SHORT = 0
+import boards_ct as CT; C = CT.C
 DIR = {'1': 'img/413410/', '2': 'img/413420/', '3': 'img/567640/'}
 CAPT = '『ダンガンロンパ』シリーズ公式ストアの画像より　©Spike Chunsoft Co., Ltd. All Rights Reserved.　※個人の非公式チャンネルです'
 def raw(n): return memo(('r22', n), lambda: cv2.imread(DIR[n[0]] + n[2:] + '.jpg'))
@@ -170,3 +171,4 @@ def end(t, ev, arg):
     g = scr('2/s0', t, .55, (.5, .5, 1.0, 1.06)); put(g, txt('ご視聴ありがとうございました', 'pop', 92, WHITE, (30, 60, 130), 18, (0, 0, 0)), W / 2, 110, back(P(t, .1, .4))); put(g, bubble(980, 600, WHITE, INK, 40), W / 2, 500, back(P(t, .3, .4)), 0, .95)
     put(g, txt('チャンネル登録で、次の「なぜ？」も届きます', 'gothic', 38, INK), W / 2, 290, back(P(t, .45, .3))); put(g, txt('※発言は要旨です。出典は概要欄にのせています^^ゲーム画像：©Spike Chunsoft Co., Ltd.（公式ストアの画像より）^VOICEVOX：ずんだもん／四国めたん／青山龍星^立ち絵：坂本アヒル　音楽：魔王魂^効果音：効果音ラボ', 'round', 27, (84, 80, 92), None, 0, None, 1.4), W / 2, 520, 1, 0, P(t, .6, .3)); return g
 B = {k: globals()[k] for k in 'beach say three title novel sell tower quiz jinro two kyoki p17 card matome comment end'.split()}
+B.update(CT.BC)

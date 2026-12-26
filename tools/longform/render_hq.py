@@ -61,6 +61,7 @@ def chara(w, e, m, b):
         if w == 'M': a = a[:, ::-1].copy()
         return cv2.resize(a, None, fx=.95, fy=.95, interpolation=cv2.INTER_AREA)
     return memo(('ch', w, e, m, b), mk)
+if hasattr(bd, 'C'): bd.C.RM = sys.modules[__name__]
 bd.ZSPR['panic'] = chara('Z', 'panic', 'h', 0); bd.ZSPR['scared'] = chara('Z', 'scared', 'h', 0)
 # 位置: (x, 頭の上のy, 倍率, 不透明)
 PS = {'normal': dict(Z=(1712, 505, 1, 1), M=(214, 480, 1, 1)), 'hide': dict(Z=(1712, 1120, 1, 0), M=(214, 1120, 1, 0)), 'monly': dict(Z=(1712, 1120, 1, 0), M=(214, 480, 1, 1)), 'peek': dict(Z=(1740, 690, .86, 1), M=(186, 670, .86, 1)),
@@ -205,8 +206,10 @@ def rage(s):
     for i in range(90): a = r.uniform(0, 6.283); R0 = r.uniform(520, 820); w = r.uniform(.006, .022); poly(c, [(R0 * math.cos(a), R0 * .7 * math.sin(a)), (1500 * math.cos(a - w), 1500 * math.sin(a - w)), (1500 * math.cos(a + w), 1500 * math.sin(a + w))]); fill(c, (30, 0, 6), .85)
     return arr(su)
 def frame(f):
-    ts = f / FPS; it = its[idx[f]]; k = bix[f]; b = bgs[k]; g = backdrop(k, ts); d = ts - b['t']
-    if k and d < .2 and b['a'][0] != 'board' or (k and d < .2 and b['a'][1] not in ('exp_b', 'quote', 'press', 'say')):  # 場面転換：横にすべる
+    if hasattr(bd, 'C'): bd.C.FR = f
+    ts = f / FPS; it = its[idx[f]]; k = bix[f]; b = bgs[k]; g = backdrop(k, ts); d = ts - b['t']; CTs = b['a'][1][:2] == 'ct' or k and bgs[k - 1]['a'][1][:2] == 'ct'
+    if CTs: pass
+    elif k and d < .2 and b['a'][0] != 'board' or (k and d < .2 and b['a'][1] not in ('exp_b', 'quote', 'press', 'say')):  # 場面転換：横にすべる
         p = eo(d / .2); o = backdrop(k - 1, bgs[k]['t'] - 1e-3); x = int(W * (1 - p)); n = np.empty_like(g); n[:, x:] = g[:, :W - x]; n[:, :x] = o[:, W - x:] if x else o[:, :0]; g = n
     cold = next((ts - a for a, e, n in fxs if n in ('cold', 'clock') and a - .6 <= ts < e), None)
     if cold is not None: q = eo((cold + .6) / .6); gr = cv2.cvtColor(cv2.cvtColor(g, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR); g = cv2.addWeighted(g, 1 - .8 * q, cv2.multiply(gr, np.full_like(gr, 1) * 1, scale=1.), .8 * q, 0); g = vig(cv2.convertScaleAbs(g, alpha=1 - .42 * q), .85)
@@ -219,7 +222,7 @@ def frame(f):
     else: draw_char(g, 'M', f, it); draw_char(g, 'Z', f, it)
     mg = next(((ts - a) for a, e, n in fxs if n == 'mug' and a <= ts < e + 1.2), None)
     if mg is not None: put(g, bubble(620, 520, WHITE, INK, 60, .86), 880, 360, back(mg / .35)); put(g, mug(True), 880, 290, 1.25 * back(mg / .4), 3 * math.sin(ts * 6)); put(g, txt('ずんだもち補修', 'pop', 54, GREEN, INK, 8), 880, 500, back(P(mg, .25, .3)))
-    if it['text'] and ts >= it['vs'] - .12: e = eo((ts - it['vs'] + .12) / .14); blend(g, subtitle(it), (W - SUBW) / 2, SUBY + 22 * (1 - e), e)
+    if it['text'] and ts >= it['vs'] - .12 and 'nosub:1' not in it['cs']: e = eo((ts - it['vs'] + .12) / .14); blend(g, subtitle(it), (W - SUBW) / 2, SUBY + 22 * (1 - e), e)
     sh = 0
     if rg is not None: sh = 16 * (1 - cl(rg / 1.4)) + 3
     if sh: g = cv2.warpAffine(g, np.float32([[1.02, 0, -19 + sh * math.sin(ts * 71)], [0, 1.02, -11 + sh * .7 * math.sin(ts * 83)]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
