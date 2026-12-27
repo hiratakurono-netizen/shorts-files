@@ -218,3 +218,5 @@
   - 長尺の予約は15:00（ユーザーの直しを待つ）、ショート2本は17:02
 - 15:06 狛枝の長尺を予約ずみ：cpClfnd8WCQ（19:00公開、postId 7e49dd36-5eaf-46d2-8c9e-fdc1b7ebd2a4）。二度上げない。17:00以降にショート2本
 - 17:05 ショート2本を予約に出した：アビス postId 51b2f95f-5bb1-46c8-9792-cae0ee563324（18:00）、狛枝 postId dacbdaeb-1c1f-4edb-95d1-1ad93d06dd93（20:00）。YouTube側の rateLimitExceeded で自動の再試行中（17:19で5回目）。同じ動画を新しい投稿で上げ直さない
+- 17:38 予約完了：アビスのショート Jlw0FFRBcrY（18:00）、狛枝のショート ot5BXhn3xoQ（20:00）。12/27分の3本は全部予約ずみ
+- 学び：rateLimitExceeded は YouTube側の一時的な混雑。自動の再試行で30分ほどかかることがある。failed になったら、同じ postId の publicationId を指定して vidiq_social_post_publish をもう一度（二重に上がらない）。余裕を見て、早い枠が残っていれば18:00の動画から先に上げる
