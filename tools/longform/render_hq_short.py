@@ -43,7 +43,7 @@ def frame(f):
     ts = f / FPS; it = its[R.idx[f]]; k = R.bix[f]; CT = lambda j: bgs[j]['a'][1][:2] == 'ct'
     if CT(k):  # 学級裁判：画面いっぱい
         g = R.CONV(bgs[k], ts)
-        if it['text'] and ts >= it['vs'] - .12 and 'nosub:1' not in it['cs']: e = eo((ts - it['vs'] + .12) / .14); blend(g, R.subtitle(it), (VW - R.SUBW) / 2, 1255 + 20 * (1 - e), e)
+        if it['text'] and ts >= it['vs'] - .12 and 'nosub:1' not in it['cs']: e = eo((ts - it['vs'] + .12) / .14); blend(g, R.subtitle(it), (VW - R.SUBW) / 2, getattr(R.sc, 'CTSUB', 1255) + 20 * (1 - e), e)
         return g
     g = base(ts); p = panel(ts, k); d = ts - bgs[k]['t']
     if k and d < .16 and not CT(k - 1) and bgs[k]['a'][1] != 'press': x = int(VW * (1 - eo(d / .16))); o = panel(bgs[k]['t'] - 1e-3, k - 1); n = np.empty_like(p); n[:, x:] = p[:, :VW - x]; n[:, :x] = o[:, VW - x:] if x else o[:, :0]; p = n
