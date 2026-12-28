@@ -281,3 +281,4 @@
 - 12/28 17:06 ①初代の長尺 予約に送信ずみ（二度上げない）：postId 826f4c15-d638-438f-bcd0-55779404b00c / revision dfcfc53e / publicationId a08714fd-ed0a-4c8c-b440-7efe9f51ed79。②葉隠ショートのvidIQ動画ID fc1cad47-2670-4250-b3d9-87453255553c（転送ずみ）
   - ①のYouTube側の予約完了：dsWPr9JZsIE（19:00公開。混雑で17:36に完了）
 - 12/28 17:42 ②葉隠ショート 予約に送信ずみ（二度上げない）：postId df235ee5-3fed-4e37-9abe-229dde216e18 / revision 60bbffb3 / publicationId df4b3292-c3db-4ea3-a1d9-45d93e4f9f8b
+  - ②のYouTube側の予約完了：m1dNrJlwxww（20:00公開）。12/29 17:00までの残り枠1本
