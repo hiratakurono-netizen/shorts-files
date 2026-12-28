@@ -278,3 +278,6 @@
 - 12/29は王馬小吉では**なく**、作品全体の話で作る（初代の続き、または『2』）
 - 12/28 15:02 ③UNDERTALE 予約に送信ずみ（二度上げない）：postId ec374d31-5fa5-4ff3-989b-eaf21409a5b4 / revision 969b00bc / publicationId b223ca01-5b34-44ad-9b61-3d6aa30eefe1
   - YouTube側の予約完了：XyxOjjORcNU（18:00公開）。残り：17:02に ①up_27.mp4（19:00）→ ②up_27s.mp4（20:00、@@LONG@@ に①のURL）
+- 12/28 17:06 ①初代の長尺 予約に送信ずみ（二度上げない）：postId 826f4c15-d638-438f-bcd0-55779404b00c / revision dfcfc53e / publicationId a08714fd-ed0a-4c8c-b440-7efe9f51ed79。②葉隠ショートのvidIQ動画ID fc1cad47-2670-4250-b3d9-87453255553c（転送ずみ）
+  - ①のYouTube側の予約完了：dsWPr9JZsIE（19:00公開。混雑で17:36に完了）
+- 12/28 17:42 ②葉隠ショート 予約に送信ずみ（二度上げない）：postId df235ee5-3fed-4e37-9abe-229dde216e18 / revision 60bbffb3 / publicationId df4b3292-c3db-4ea3-a1d9-45d93e4f9f8b
