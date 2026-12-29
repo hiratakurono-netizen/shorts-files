@@ -319,3 +319,4 @@
   - ①予約完了：8in_DCFdDFw（19:00公開、混雑で7回目に成功）
 - ②送信ずみ（二度上げない）：postId edde1f6d-f73a-4187-815c-9cec48aef57c / revision 2a5f09f2 / publicationId 88af07e8-69f6-4a4f-b89e-1e50cc7476af（20:00公開）
   - ②予約完了：YN8Pz0kDuNI（20:00公開）。残り枠1本（12/30 17:00まで。12/30の③に使う）
+- **12/29 20:04 3本とも公開ずみ（oEmbed 200）**。RSS：FF7 Y9VqxuwGQN4 83回/高評価1（公開2時間。UNDERTALEの同じころは512/12で、出足は弱い）、長尺 8in_DCFdDFw 4/0（1時間）、ショート YN8Pz0kDuNI 0/0（4分）。前日：葉隠 2,658/47、UNDERTALE 1,560/30、初代の長尺 496/4。おしおき 9b-jZeJfLIg 8,990/146、2×2長尺 m_jd0Bk7Z74 5,204/34
