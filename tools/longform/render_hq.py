@@ -208,7 +208,7 @@ def rage(s):
 def frame(f):
     if hasattr(bd, 'C'): bd.C.FR = f
     ts = f / FPS; it = its[idx[f]]; k = bix[f]; b = bgs[k]; g = backdrop(k, ts); d = ts - b['t']; CTs = b['a'][1][:2] == 'ct' or k and bgs[k - 1]['a'][1][:2] == 'ct'
-    if CTs: pass
+    if CTs or k and b['a'][1] == bgs[k - 1]['a'][1] == 'trz': pass
     elif k and d < .2 and b['a'][0] != 'board' or (k and d < .2 and b['a'][1] not in ('exp_b', 'quote', 'press', 'say')):  # 場面転換：横にすべる
         p = eo(d / .2); o = backdrop(k - 1, bgs[k]['t'] - 1e-3); x = int(W * (1 - p)); n = np.empty_like(g); n[:, x:] = g[:, :W - x]; n[:, :x] = o[:, W - x:] if x else o[:, :0]; g = n
     cold = next((ts - a for a, e, n in fxs if n in ('cold', 'clock') and a - .6 <= ts < e), None)
@@ -250,7 +250,7 @@ def audio(path):
             if c.startswith('se:'):
                 q = c[3:].split('@'); n = q[0]
                 if n not in c_: c_[n] = mp3(f'se/{n}.mp3')
-                a = c_[n] * {'drumroll': .3, 'horror': .26, 'fanfare': .3, 'jajean': .3, 'bomb': .34, 'doon': .42, 'press': .46, 'motor': .07}.get(n, .33)
+                a = c_[n] * {'drumroll': .3, 'horror': .26, 'fanfare': .3, 'jajean': .3, 'bomb': .34, 'doon': .42, 'press': .46, 'motor': .07}.get(n, .62 if n.startswith('own28') else .33)
                 if len(q) > 2: a = a[:int(float(q[2]) * SR)].copy(); k = min(len(a), int(.25 * SR)); a[-k:] *= np.linspace(1, 0, k)[:, None]
                 s = max(0, int(at(it, q[1] if len(q) > 1 else '0') * SR)); a = a[:N - s]; se[s:s + len(a)] += a
         if any(c.startswith('fx:clock') for c in it['cs']):  # 時計の音（自作）
