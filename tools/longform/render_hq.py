@@ -259,8 +259,8 @@ def audio(path):
     seg.append((TOTAL, None))
     for (a, b), (e, _) in zip(seg, seg[1:]):
         if not b: continue
-        m = mp3(sc.BGMF[b]); own = 'own_' in sc.BGMF[b]; m = m if own else m[np.argmax(np.abs(m).max(1) > .02):]; r = np.sqrt(np.mean(m[:SR * 40] ** 2)); solo = b in ('heavy', 'fun'); fo = .35 if solo else .5; s = int(a * SR); n = min(N - s, int((e - a + fo) * SR)); x = np.tile(m, (n // len(m) + 1, 1))[:n] * (.118 if solo else .062) / r; ev = np.ones(n, np.float32); k = int(.004 * SR) if own else int(.4 * SR); k = min(k, n // 3); ev[:k] = np.linspace(0, 1, k); k2 = min(int(fo * SR), n // 3); ev[-k2:] = np.linspace(1, 0, k2); bg[s:s + n] += x * ev[:, None]
-    w = int(.18 * SR); dk = np.convolve(duckmap, np.ones(w, np.float32) / w, 'same'); bg *= (1 - .52 * dk)[:, None]
+        m = mp3(sc.BGMF[b]); own = 'own_' in sc.BGMF[b]; m = m if own else m[np.argmax(np.abs(m).max(1) > .02):]; r = np.sqrt(np.mean(m[:SR * 40] ** 2)); solo = b in ('heavy', 'fun'); fo = .35 if solo else .5; s = int(a * SR); n = min(N - s, int((e - a + fo) * SR)); x = np.tile(m, (n // len(m) + 1, 1))[:n] * (getattr(sc, 'SOLOV', .118) if solo else getattr(sc, 'BGVS', {}).get(b, getattr(sc, 'BGV', .062))) / r; ev = np.ones(n, np.float32); k = int(.004 * SR) if own else int(.4 * SR); k = min(k, n // 3); ev[:k] = np.linspace(0, 1, k); k2 = min(int(fo * SR), n // 3); ev[-k2:] = np.linspace(1, 0, k2); bg[s:s + n] += x * ev[:, None]
+    w = int(.18 * SR); dk = np.convolve(duckmap, np.ones(w, np.float32) / w, 'same'); bg *= (1 - getattr(sc, 'DUCK', .52) * dk)[:, None]
     mix = np.tanh((vo * 1.25 + se + bg) * 1.05) * .95; k = int(.8 * SR); mix[-k:] *= np.linspace(1, 0, k)[:, None]
     with wave.open(path, 'wb') as w_: w_.setnchannels(2); w_.setsampwidth(2); w_.setframerate(SR); w_.writeframes((np.clip(mix, -1, 1) * 32767).astype(np.int16).tobytes())
 if __name__ == '__main__':

@@ -1,0 +1,1 @@
+sed "s/    mix = np.tanh((vo/    np.save('\/tmp\/vo.npy', vo * 1.25); np.save('\/tmp\/bg.npy', bg); np.save('\/tmp\/se.npy', se)\n    mix = np.tanh((vo/" render_hq.py > _stem.py; AUDIO=1 python3 _stem.py | tail -1; rm _stem.py

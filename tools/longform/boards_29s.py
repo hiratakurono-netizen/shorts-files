@@ -1,54 +1,79 @@
-# ダンガンロンパ「裁判の前の曲は、もとは"おしおき"の曲」ショート。同じ曲のまま、場面だけを変える（1本目の逆）。昇降機・もちつきは自作
+# ダンガンロンパ「裁判の前の曲は、もとは"おしおき"の曲」ショート。同じ曲のまま、場面だけを変える。エレベーターの扉・『千本ノック』（原作のおしおきがモデル）は自作の絵
 from boards_28s import *
-import boards_28s as b8, wave
+import boards_28s as b8, wave, json
 B8 = b8.B; MO = (150, 214, 84)
 def env_():
     def mk():
-        w = wave.open('bgm/own_omoi30.wav'); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).mean(1) / 32768.; k = w.getframerate() // FPS; a = a[:len(a) // k * k].reshape(-1, k); r = np.sqrt((a ** 2).mean(1)); return r / r.max()
+        w = wave.open('bgm/own_organ31.wav'); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).mean(1) / 32768.; k = w.getframerate() // FPS; a = a[:len(a) // k * k].reshape(-1, k); r = np.sqrt((a ** 2).mean(1)); return r / r.max()
     return memo('env30', mk)
 def songbar(g, t, y=1560, lab='♪ この曲', col=R3, a=1.):  # 曲の動き
     f = int(t * FPS); e = env_(); lv = float(e[f]) if 0 <= f < len(e) else 0
     band(g, y - 150, y + 150, 36, BLK, .92 * a); stripes(g, y + 150, y + 176, 36, PK)
     for i in range(16): h = int((16 + 190 * lv) * (.35 + .65 * abs(math.sin(i * 1.9 + t * 7)))); x = 520 + i * 34; yy = y - int((x - 540) * .033); cv2.rectangle(g, (x, yy - h // 2), (x + 20, yy + h // 2), col[::-1], -1)
     put(g, txt(lab, 'gothic', 104, WHITE, INK, 12), 280, y + 6, 1 + .05 * lv, -1.9); put(g, txt('※曲と場面は 自作の再現です', 'round', 30, (230, 230, 240), INK, 5), 20, 1846, ax=0)
-# ---------- ① 昇降機（自作）：裁判へ、下りていく ----------
-def shaft(t, k):  # 流れていく壁と、赤いランプ
-    g = np.empty((VH, VW, 3), np.uint8); g[:] = (20, 14, 30); oy = t * 620
-    for i in range(-1, 9): y = int(i * 270 - oy % 270); cv2.rectangle(g, (0, y), (VW, y + 18), (58, 34, 66), -1); cv2.rectangle(g, (0, y + 18), (VW, y + 26), (12, 6, 18), -1); [cv2.circle(g, (x, y + 9), 6, (110, 80, 120), -1, cv2.LINE_AA) for x in range(60, VW, 120)]
-    lamp = memo('lamp30', lambda: cv2.GaussianBlur(shape('lamp30s', 900, 620, lambda c: (c.arc(450, 310, 90, 0, 7), fill(c, (255, 44, 80), .95)))[:, :, :].copy(), (0, 0), 62))
-    for i in range(-1, 3): y = i * 1080 - (oy * 1.0) % 1080 + 300; blend(g, lamp, -330, y, .95); blend(g, lamp, 510, y, .95); [cv2.circle(g, (x, int(y + 310)), 34, (150, 170, 255), -1, cv2.LINE_AA) for x in (120, 960)]
-    return g
-def cage():  # 手前のかご
-    def f(c):
-        for x in (0, 1040): c.rectangle(x, 0, 40, VH); fill(c, (92, 60, 40), 1, INK, 8); c.rectangle(x + 14, 0, 7, VH); fill(c, (214, 164, 90))
-        c.rectangle(0, 0, VW, 46); fill(c, (92, 60, 40), 1, INK, 8)
-        rgb(c, (150, 108, 66)); c.set_line_width(9)
-        for i in range(-12, 24): c.move_to(i * 120, 0); c.line_to(i * 120 + 1500, 1500)
-        for i in range(0, 34): c.move_to(i * 120, 0); c.line_to(i * 120 - 1500, 1500)
-        c.stroke(); c.rectangle(0, 1330, VW, 600); fill(c, (44, 26, 40), 1, INK, 10); c.rectangle(0, 1330, VW, 20); fill(c, (214, 164, 90))
-    return shape('cage30', VW, VH, f)
+
 def gloom(g, k=.62):  # まわりを暗く、少し赤く
     m = memo(('gl30', k), lambda: (lambda y, x: np.clip(1.12 - k * ((x - 540) ** 2 / 760 ** 2 + (y - 900) ** 2 / 1150 ** 2), .25, 1.05)[:, :, None] * np.array((.86, .80, 1.08)))(*np.mgrid[0:VH, 0:VW]).astype(np.float32)); return np.clip(g * m, 0, 255).astype(np.uint8)
+H31 = json.load(open('hits31.json')); HT, STOP, BOOM = H31['H'], H31['STOP'], H31['BOOM']
+def hitn(t): return sum(1 for h in HT if h <= t + 1e-6)
+def since(t): n = hitn(t); return t - HT[n - 1] if n else 9.
+# ---------- ① エレベーター（自作）：中から見た、大きな両開きの扉。止まる → チーン → 左右に開く → 法廷 ----------
+DX0, DX1, DY0, DY1 = 130, 950, 560, 1500   # 扉の口
+FL = ('1F', 'B1', 'B2', 'B3', 'B4', '裁判場')
+def panel(side):  # 扉1まい（0=左 1=右）
+    def f(c):
+        w, h = 410, DY1 - DY0; gr = cairo.LinearGradient(0, 0, w, 0); a, b = ((.30, .27, .36), (.52, .49, .60)); a, b = (a, b) if side == 0 else (b, a); gr.add_color_stop_rgb(0, *a); gr.add_color_stop_rgb(1, *b); c.rectangle(0, 0, w, h); c.set_source(gr); c.fill()
+        c.rectangle(5, 5, w - 10, h - 10); rgb(c, INK); c.set_line_width(10); c.stroke()
+        for y, hh in ((70, 300), (560, 310)): rrect(c, 60, y, w - 150, hh, 16) if side == 0 else rrect(c, 90, y, w - 150, hh, 16); fill(c, (66, 58, 84), 1, INK, 7)
+        x = w - 54 if side == 0 else 0; c.save(); c.rectangle(x, 0, 54, h); c.clip(); c.rectangle(x, 0, 54, h); fill(c, YEL)
+        for q in range(-2, 24): poly(c, [(x, q * 60), (x + 54, q * 60 - 54), (x + 54, q * 60 - 24), (x, q * 60 + 30)]); fill(c, INK)
+        c.restore(); c.rectangle(x, 0, 54, h); rgb(c, INK); c.set_line_width(7); c.stroke()
+    return shape(('pan31', side), 410, DY1 - DY0, f)
+def wall31():  # 扉の口があいた、かべ
+    def f(c):
+        c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.rectangle(0, 0, VW, VH); c.rectangle(DX0, DY0, DX1 - DX0, DY1 - DY0); fill(c, (62, 30, 50)); c.set_fill_rule(cairo.FILL_RULE_WINDING)
+        for x in (0, 1000): [(rrect(c, x + 10, y, 60, 330, 10), fill(c, (84, 42, 66), 1, INK, 6)) for y in (600, 960)]
+        c.rectangle(DX0 - 26, DY0 - 26, DX1 - DX0 + 52, DY1 - DY0 + 30); rgb(c, (214, 164, 90)); c.set_line_width(26); c.stroke(); c.rectangle(DX0 - 42, DY0 - 42, DX1 - DX0 + 84, DY1 - DY0 + 60); rgb(c, INK); c.set_line_width(7); c.stroke()
+        c.rectangle(0, DY1, VW, VH); fill(c, (40, 24, 40)); c.rectangle(0, DY1, VW, 16); fill(c, (214, 164, 90))
+        for q in range(-6, 7): c.move_to(540 + q * 90, DY1 + 16); c.line_to(540 + q * 260, VH); rgb(c, (62, 40, 60)); c.set_line_width(5); c.stroke()
+    return shape('wall31', VW, VH, f)
+def beam31():  # 開いた扉からもれる光（床と空中）
+    def f(c):
+        gr = cairo.LinearGradient(0, DY1, 0, VH); gr.add_color_stop_rgba(0, 1, .80, .55, .62); gr.add_color_stop_rgba(1, 1, .55, .5, 0); poly(c, [(DX0, DY1), (DX1, DY1), (1360, VH), (-280, VH)]); c.set_source(gr); c.fill()
+    return shape('beam31', VW, VH, f)
 def ctel(t, ev, arg):
-    ts = TS(); op = E(ev, 'op'); sh = 3.2 * math.sin(ts * 31) * (op < 0); fl = 1 + min(6, int(t / 6.0 * 7)); q = eio(P(op, 0, .42)) if op >= 0 else 0
-    if q < 1:
-        g = shaft(t, 0); 
-    if q > 0:
-        c_ = court(ts, 0, 1, '', 'normal', 'normal', C.around(2.0 + .05 * t, 3.4, 2.1, 1.2, 0, -4, .9, 10)); d = int(540 * q)
-        if q < 1: g[:, 540 - d:540 + d] = c_[:, 540 - d:540 + d]
-        else: g = c_
-    if q < 1:
-        cg = cage(); d = int(540 * q); L_ = cg[:, d:540] if d < 540 else None
-        if d == 0: blend(g, cg, 0, 0, .96)
-        else: blend(g, cg[:, d:540], 0, 0, .96); blend(g, cg[:, 540:1080 - d], 540 + d, 0, .96)
-    e1 = 'scared' if arg != 'end' else 'panic'; lean = 1.6 * math.sin(ts * 1.9)
-    stand(g, 'M', 'serious' if arg != 'end' else 'jito', 300, 620 + sh, .84, -lean * .5); stand(g, 'Z', e1, 770, 690 + sh, .84, lean)
-    if op < 0: g = gloom(g)
-    if op < 0:  # 階の表示
-        put(g, shape('flr', 520, 250, lambda c: (rrect(c, 8, 8, 504, 234, 30), fill(c, BLK, 1, (214, 164, 90), 14))), VW / 2, 420, 1); put(g, txt(f'▼ B{fl}', 'dot', 190, (255, 70, 70)), VW / 2, 418, 1)
-    else: speed(g, ts, (255, 60, 90), .5 * (1 - P(op, .3, .6))); slam(g, txt('学級裁判', 'mincho', 250, WHITE, (170, 10, 40), 40, (0, 0, 0)), VW / 2, 470, P(op, .05, .2), -6); 
-    hdr(g, 'この曲 おぼえてね' if arg == '' else 'もう 乗れない…', back(P(t + .2, 0, .2)), YEL if arg == '' else WHITE, 104)
-    if arg == '' and not cur()['text']: songbar(g, t, 1665); put(g, txt('場面1  裁判の前', 'gothic', 62, YEL, INK, 10), 40, 1476, 1, -1.9, ax=0)
+    ts = TS(); end = arg == 'end'; mv = end or t < STOP; op = -1 if end else t - BOOM; n = hitn(t); k = since(t); q = eio(P(op, .02, .95)) if op >= 0 else 0; g = np.zeros((VH, VW, 3), np.uint8)
+    prog = min(1., t / STOP) if not end else .35 + .1 * t; shk = (7 * math.exp(-k * 9) * math.sin(ts * 60) + 2.2 * math.sin(ts * 31)) if mv else 0
+    dw, dh = DX1 - DX0, DY1 - DY0
+    if q > 0:  # 扉のむこう：法廷
+        c_ = court(ts, 0, 1.12, '', 'normal', 'normal', C.around(2.2 - .2 * eo(P(op, 0, 2)), 3.4, 2.1, 1.2, 0, -4, .9, 10)); g[DY0:DY1, DX0:DX1] = cv2.resize(c_[330:330 + int(1080 * dh / dw)], (dw, dh), interpolation=cv2.INTER_AREA)
+    d = int(372 * q)
+    for i, x in ((0, DX0 - d), (1, DX0 + 410 + d)):
+        pn = panel(i).copy(); 
+        blend(g, pn, x, DY0)
+        if mv:  # 小窓：上へ流れる光で、下りているのが分かる
+            for y in range(-1, 3): yy = DY0 + 90 + ((y * 330 - ts * 760) % 660); [cv2.rectangle(g, (x + (78 if i == 0 else 108), int(max(DY0 + a, min(DY0 + b, yy)))), (x + (302 if i == 0 else 332), int(max(DY0 + a, min(DY0 + b, yy + 70)))), (104, 168, 236), -1) for a, b in ((84, 356), (574, 856))]
+    if 0 <= op and q < .98:  # すきまの光
+        w = max(5, 2 * d); gl = memo('gl31', lambda: cv2.GaussianBlur(np.dstack([np.full((1100, 420, 3), (190, 235, 255), np.uint8), np.where(np.abs(np.mgrid[0:1100, 0:420][1] - 210) < 46, 255, 0).astype(np.uint8)]), (0, 0), 42)); blend(g, gl, 330, DY0 - 60, .95 * (1 - q)); cv2.rectangle(g, (540 - w // 2, DY0), (540 + w // 2, DY1), (225, 245, 255), -1) if w < 40 else None
+    elif not end and t >= STOP and op < 0: cv2.line(g, (540, DY0), (540, DY1), (170, 225, 255), 5)
+    if mv: g = cv2.convertScaleAbs(g, alpha=.86 + .14 * math.exp(-k * 4))
+    blend(g, wall31(), 0, 0)
+    if q > 0: blend(g, beam31(), 0, 0, q)
+    # 階の表示：1F → 裁判場
+    on = min(4, int(prog * 5)) if mv else 5; blend(g, shape('fl31', 1000, 190, lambda c: (rrect(c, 8, 8, 984, 174, 30), fill(c, BLK, 1, (214, 164, 90), 12))), 40, 286)
+    for i, s in enumerate(FL): x = (138, 280, 422, 564, 706, 890)[i]; lit = i == on; put(g, shape(('flc', i, lit), 230, 130, lambda c, i=i, lit=lit: (rrect(c, (52, 8)[i == 5], 14, (126, 214)[i == 5], 102, 18), fill(c, ((220, 30, 60) if i == 5 else YEL) if lit else (48, 42, 60)))), x, 381, 1 + (.10 * math.exp(-(k if mv else max(0, t - STOP)) * 6) if lit else 0)); put(g, txt(s, 'gothic', 60 if i < 5 else 58, (WHITE if i == 5 else INK) if lit else (130, 124, 146)), x, 381)
+    M = np.float32([[1, 0, 0], [0, 1, shk]]); g = cv2.warpAffine(g, M, (VW, VH), borderMode=cv2.BORDER_REPLICATE) if abs(shk) > .5 else g
+    zz = eio(P(op, .75, 1.1)) if op >= 0 else 0
+    if zz > 0: z = 1 + .42 * zz; g = cv2.warpAffine(g, np.float32([[z, 0, 540 - 540 * z], [0, z, 1000 - 1000 * z]]), (VW, VH), flags=cv2.INTER_LINEAR)
+    ex = 'panic' if end else 'scared' if op < .5 else 'shock'; lean = 1.4 * math.sin(ts * 1.9); off = 260 * zz
+    stand(g, 'M', 'jito' if end else 'serious', 205 - off, 850 + shk, .80, -lean * .5); stand(g, 'Z', ex, 880 + off, 905 + shk, .78, lean)
+    if mv and not end: g = gloom(g, .5); [put(g, txt('▼', 'gothic', 74, (255, 90, 90), INK, 10), x, 500 + 20 * ((ts * 2.2) % 1), 1, 0, 1 - .6 * ((ts * 2.2) % 1)) for x in (64, 1016)]
+    if not end and t >= STOP:
+        if op < .5: put(g, txt('チーン', 'gothic', 150, YEL, INK, 24, (0, 0, 0)), 540, 640, back(P(t, STOP + .02, .16)), -5, 1 - P(op, .3, .2))
+        if 0 <= op < 1.25: [put(g, txt('ゴゴゴ', 'gothic', 104, WHITE, INK, 20), 540 + s * (250 + d * .5) + 5 * math.sin(ts * 70 + s), 790, 1, 8 * s, 1 - P(op, .95, .25)) for s in (-1, 1)]
+        if op > .95: slam(g, txt('学級裁判', 'mincho', 236, WHITE, (170, 10, 40), 38, (0, 0, 0)), VW / 2, 760, P(op, .95, .2), -6)
+    hdr(g, 'もう 乗れない…' if end else 'この曲 おぼえてね', back(P(t + .2, 0, .2)), WHITE if end else YEL, 104)
+    if not end and not cur()['text']: songbar(g, t, 1665); put(g, txt('場面1  裁判の前', 'gothic', 62, YEL, INK, 10), 40, 1476, 1, -1.9, ax=0)
     return g
 # ---------- つなぎ：曲は同じ、場面だけ変える ----------
 def ctsame(t, ev, arg):
@@ -56,69 +81,75 @@ def ctsame(t, ev, arg):
     for i, (s, v, c) in enumerate((('曲', 'さっきと 同じ', R3), ('場面', 'ちがう！', YEL))):
         q = back(P(t, .12, .22)) if i == 0 else back(P(a, 0, .22)) if a >= 0 else 0; y = 560 + i * 400; put(g, shape(('sm30', i), 980, 330, lambda k: (rrect(k, 10, 10, 960, 310, 40), fill(k, BLK, .95, c, 16), rrect(k, 34, 34, 300, 262, 26), fill(k, c))), VW / 2, y, q, -2.4 + 4 * i); put(g, txt(s, 'gothic', 150 if i == 0 else 118, INK), 246, y + (10 if i == 0 else 0), q, -2.4 + 4 * i); put(g, txt(v, 'gothic', 90 if i == 0 else 128, WHITE), 688, y, q, -2.4 + 4 * i)
     return g
-# ---------- ② おしおき「ずんだもち つき」（自作） ----------
-KX = (330, 470, 640)
-def strike(t):  # 0..1（2・4・6秒でドン）
-    for k in (2., 4., 6.):
-        d = t - k
-        if -.13 <= d < 0: return ((d + .13) / .13) ** 2.4
-        if 0 <= d < .26: return 1.
-        if .26 <= d < 1.0: return 1 - eio((d - .26) / .74)
-    return 0.
-def stage(t):
-    def mk():
-        def f(c):
-            gr = cairo.LinearGradient(0, 0, 0, VH); gr.add_color_stop_rgb(0, .10, .02, .08); gr.add_color_stop_rgb(.62, .42, .05, .14); gr.add_color_stop_rgb(1, .10, .02, .06); c.set_source(gr); c.paint()
-            c.save(); c.translate(540, 860)
-            for i in range(24): a0, a1 = i * math.pi / 12, (i + .5) * math.pi / 12; poly(c, [(0, 0), (1500 * math.cos(a0), 1500 * math.sin(a0)), (1500 * math.cos(a1), 1500 * math.sin(a1))]); fill(c, (150, 20, 50), .5)
-            c.restore()
-            for sg, x in ((1, 0), (-1, VW)):
-                for d in range(4): c.move_to(x + sg * d * 58, 0); c.curve_to(x + sg * (d * 58 + 90), 600, x + sg * (d * 34), 1000, x + sg * (d * 40 + 50), 1500); c.line_to(x + sg * (d * 40 - 10), 1500); c.curve_to(x + sg * (d * 34 - 40), 1000, x + sg * (d * 58 + 10), 600, x + sg * (d * 58 - 60), 0); c.close_path(); fill(c, (128, 12, 40) if d % 2 else (168, 20, 52), 1, (60, 4, 20), 5)
-            c.rectangle(0, 1470, VW, 450); fill(c, (60, 30, 24)); [(c.rectangle(0, 1470 + i * 74, VW, 6), fill(c, (30, 14, 12))) for i in range(7)]
-        return shape('stg30', VW, VH, f)[:, :, :3].copy()
-    return memo('stg30b', mk).copy()
-def kine():  # 杵
+
+# ---------- ② おしおき『千本ノック』（原作のおしおきがモデル。絵は自作） ----------
+ZX, ZY = 560, 1075   # ずんだもんの足もと
+AIM = [(-205, -470), (215, -560), (-190, -250), (205, -330), (0, -735), (-215, -610), (210, -160), (-150, -700), (160, -690), (-225, -360), (228, -440), (-200, -130), (-235, -520), (232, -250), (-90, -760), (95, -755)]
+rs31 = np.random.default_rng(31); EXT = [(float(a), float(b), float(4.2 + 1.76 * c ** .55)) for a, b, c in zip(rs31.uniform(-430, 430, 120), rs31.uniform(-860, -60, 120), np.linspace(0, 1, 120)) if not (-175 < a < 175 and b > -725)]
+def ballimg(r): return shape(('ball31', r), 2 * r + 14, 2 * r + 14, lambda c: (c.arc(r + 7, r + 7, r, 0, 7), fill(c, (246, 242, 232), 1, INK, max(4, r // 9)), rgb(c, (214, 40, 50)), c.set_line_width(max(3, r // 14)), c.arc(r + 7 - r * 1.25, r + 7, r * .95, -.75, .75), c.stroke(), c.arc(r + 7 + r * 1.25, r + 7, r * .95, math.pi - .75, math.pi + .75), c.stroke()))
+def park():  # 夜の球場：うしろの金あみ、照明
     def f(c):
-        c.rectangle(236, 0, 88, 760); fill(c, (176, 122, 72), 1, INK, 11); c.rectangle(256, 0, 14, 760); fill(c, (214, 164, 106))
-        rrect(c, 60, 700, 440, 520, 46); fill(c, (204, 150, 94), 1, INK, 14); rrect(c, 84, 724, 60, 470, 28); fill(c, (236, 190, 134))
-        for y in (770, 1130): c.rectangle(60, y, 440, 38); fill(c, (150, 30, 44), 1, INK, 8)
-    return shape('kine30', 560, 1240, f)
-def usu(part):
-    if part == 'back': return shape('usub', 1020, 300, lambda c: (c.save(), c.translate(510, 150), c.scale(1, .27), c.arc(0, 0, 490, 0, 7), c.restore(), fill(c, (150, 100, 60), 1, INK, 14), c.save(), c.translate(510, 156), c.scale(1, .25), c.arc(0, 0, 440, 0, 7), c.restore(), fill(c, (60, 34, 24)), c.save(), c.translate(510, 176), c.scale(1, .22), c.arc(0, 0, 410, 0, 7), c.restore(), fill(c, MO, 1, (70, 120, 30), 8)))
+        gr = cairo.LinearGradient(0, 0, 0, 1130); gr.add_color_stop_rgb(0, .05, .02, .08); gr.add_color_stop_rgb(1, .46, .06, .14); c.set_source(gr); c.paint()
+        for x in (150, 930): poly(c, [(x - 60, 330), (x + 60, 330), (x + (420 if x < 500 else 90), 1130), (x - (90 if x < 500 else 420), 1130)]); fill(c, (255, 220, 170), .10); rrect(c, x - 120, 250, 240, 120, 14); fill(c, (50, 36, 56), 1, INK, 8); [(c.arc(x - 78 + 52 * i, 284 + 52 * j, 19, 0, 7), fill(c, (255, 244, 206))) for i in range(4) for j in range(2)]
+        rgb(c, (150, 120, 140)); c.set_line_width(4)
+        for i in range(-20, 42): c.move_to(i * 54, 400); c.line_to(i * 54 + 730, 1130); c.move_to(i * 54, 400); c.line_to(i * 54 - 730, 1130)
+        c.stroke(); [(c.rectangle(x, 380, 22, 760), fill(c, (90, 74, 92), 1, INK, 6)) for x in (20, 340, 720, 1038)]; c.rectangle(0, 384, VW, 20); fill(c, (90, 74, 92), 1, INK, 6)
+        gr = cairo.LinearGradient(0, 1080, 0, VH); gr.add_color_stop_rgb(0, .36, .17, .12); gr.add_color_stop_rgb(1, .12, .05, .06); c.rectangle(0, 1090, VW, VH); c.set_source(gr); c.fill(); c.rectangle(0, 1088, VW, 8); fill(c, INK)
+        c.save(); c.translate(ZX, 1100); c.scale(1, .16); c.arc(0, 0, 330, 0, 7); c.restore(); fill(c, (150, 84, 54), 1, INK, 8)
+    return memo('park31', lambda: shape('park31s', VW, VH, f)[:, :, :3].copy()).copy()
+def machine(rec, ts):  # 手前のピッチングマシン（うしろ姿）。砲口は、まっすぐずんだもんへ
     def f(c):
-        c.save(); c.translate(510, 0); c.scale(1, .27); c.arc(0, 0, 490, 0, math.pi); c.restore(); c.curve_to(30, 200, 150, 330, 170, 430); c.line_to(850, 430); c.curve_to(870, 330, 990, 200, 1000, 0); c.close_path(); fill(c, (188, 132, 80), 1, INK, 14)
-        for y, w in ((210, 420), (300, 370), (372, 340)): c.move_to(510 - w, y); c.curve_to(510 - w * .4, y + 34, 510 + w * .4, y + 34, 510 + w, y); rgb(c, (140, 92, 54)); c.set_line_width(7); c.stroke()
-        rrect(c, 380, 190, 260, 150, 20); fill(c, (240, 232, 214), 1, INK, 9)
-    return shape('usuf', 1020, 460, f)
-def ctmochi(t, ev, arg):
-    ts = TS(); fin = t >= 6.0
-    if fin:
-        g = np.zeros((VH, VW, 3), np.uint8); slam(g, txt('ぺったん。', 'mincho', 210, WHITE, (90, 150, 40), 26, (0, 0, 0)), VW / 2, 820, P(t, 6.05, .16), -5); songbar(g, t, 1665); put(g, txt('場面2  おしおき', 'gothic', 62, YEL, INK, 10), 40, 1476, 1, -1.9, ax=0); return g
-    g = stage(t); d = strike(t); n = int((t + 1e-6) // 2); k = t - 2 * n; hit = n >= 1 and k < .8; x0 = KX[min(n, 2)]; px = KX[min(max(n - 1, 0), 2)]; kx = lerp(px, x0, eio(P(k, .5, .8))) if n >= 1 else 330; sq = .20 * math.exp(-k * 6) * math.cos(k * 22) if n >= 1 else 0
-    put(g, usu('back'), VW / 2, 1090); fear = cl(t / 6); em = 'scared' if t < 2 else 'cry' if k > 1.0 and n < 2 else 'panic'
-    put(g, spr('Z', em), 760 + (2 + 7 * fear) * math.sin(ts * 47), 1290 - (60 * math.sin(math.pi * P(k, 0, .4)) if hit else 0), .86, (1.5 + 4 * fear) * math.sin(ts * 11), 1, 1 - sq * .4, 1 + sq * .6, ay=1.)
-    ky = lerp(360, 1128, d) + (5 * math.sin(ts * 60) if (t % 2) > 1.45 and d == 0 else 0)
-    if d < .6: put(g, shape('ksh', 460, 90, lambda c: (c.save(), c.translate(230, 45), c.scale(1, .19), c.arc(0, 0, 210, 0, 7), c.restore(), fill(c, (20, 40, 10), .5))), kx, 1118, .7 + .3 * P(t % 2, 1.2, .7))
-    put(g, kine(), kx, ky, 1, 0, 1, ay=1.)
-    if hit:  # もちが飛ぶ
-        for j in range(16): a = -math.pi * (.08 + .84 * ((j * 7) % 16) / 15); v = 700 + (j * 211 % 620); put(g, shape(('mc', j % 3), 90, 90, lambda c, j=j: (c.arc(45, 45, 26 + 8 * (j % 3), 0, 7), fill(c, MO, 1, (70, 120, 30), 7))), x0 * 0 + px + math.cos(a) * v * k, 1100 + math.sin(a) * v * 1.5 * k + 1900 * k * k, 1, 0, 1 - P(k, .55, .25))
-    blend(g, usu('front'), 30, 1086); put(g, txt('ずんだ', 'gothic', 84, (70, 120, 30)), VW / 2, 1352)
-    z = 1 + .22 * eio((t - 4.3) / 1.6); s = 24 * math.exp(-k * 9) if n >= 1 else 0
-    if z > 1.001 or s > .4: g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[z, 0, VW / 2 - lerp(540, 640, P(t, 4.3, 1.6)) * z + s * math.sin(t * 90)], [0, z, 900 - 900 * z + s * math.sin(t * 77)]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
-    if t < 1.7: q = 1 - eo(P(t, 1.45, .25)); slam(g, txt('おしおき', 'mincho', 270, WHITE, (190, 10, 40), 44, (0, 0, 0)), VW / 2 - 1100 * (1 - q), 250, P(t, .02, .16), -6); put(g, txt('『ずんだもち つき』', 'gothic', 92, YEL, INK, 14), VW / 2 + 1100 * (1 - q), 452, back(P(t, .4, .2)), -4)
-    else: hdr(g, 'さっきと 同じ曲', back(P(t, 1.75, .2)), YEL, 112)
-    songbar(g, t, 1665); put(g, txt('場面2  おしおき', 'gothic', 62, YEL, INK, 10), 40, 1476, 1, -1.9, ax=0); return g
-def ctflat(t, ev, arg):  # おもちになった
-    ts = TS(); g = court(t, 3, .8); speed(g, ts, LIME, .3); w = .03 * math.sin(ts * 9); put(g, shape('dish', 960, 240, lambda c: (c.save(), c.translate(480, 120), c.scale(1, .22), c.arc(0, 0, 460, 0, 7), c.restore(), fill(c, (250, 246, 240), 1, INK, 14))), VW / 2, 1180)
-    put(g, shape('mochi30', 860, 330, lambda c: (c.move_to(30, 290), c.curve_to(10, 20, 850, 20, 830, 290), c.curve_to(700, 330, 160, 330, 30, 290), fill(c, MO, 1, (60, 104, 26), 14), c.save(), c.translate(250, 100), c.rotate(-.25), c.scale(1, .4), c.arc(0, 0, 90, 0, 7), c.restore(), fill(c, (226, 250, 190), .8))), VW / 2, 1120, back(P(t + .1, 0, .25)), 0, 1, 1 + w, 1 - w)
-    put(g, spr('Z', 'panic'), VW / 2, 1150, .98 * back(P(t + .1, 0, .25)), 3 * math.sin(ts * 8), 1, 1.35 + w, .42 - w, ay=1.); ptxt(g, word('もちもち', 230, YEL, (24, 60, 10), (120, 220, 60)), VW / 2, 330, inn(t + .1), 12, 0, -6); return g
+        poly(c, [(250, 400), (300, 120), (420, 120), (470, 400)]); fill(c, (70, 74, 92), 1, INK, 13); poly(c, [(292, 400), (322, 130), (350, 130), (338, 400)]); fill(c, (120, 126, 150))
+        c.save(); c.translate(360, 116); c.scale(1, .34); c.arc(0, 0, 74, 0, 7); c.restore(); fill(c, (40, 42, 54), 1, INK, 12); rrect(c, 130, 360, 460, 330, 34); fill(c, (150, 26, 44), 1, INK, 14); rrect(c, 160, 392, 400, 60, 16); fill(c, (206, 60, 74)); rrect(c, 262, 500, 196, 110, 14); fill(c, BLK, 1, INK, 8)
+    x = 330; y = 930 + 26 * rec
+    for i, xx in enumerate((-250, 250)): put(g_[0], shape('whl31', 250, 250, lambda c: (c.arc(125, 125, 112, 0, 7), fill(c, (48, 44, 58), 1, INK, 12), c.arc(125, 125, 62, 0, 7), fill(c, (170, 170, 186), 1, INK, 8), [(c.save(), c.translate(125, 125), c.rotate(a * math.pi / 3), c.rectangle(-9, -60, 18, 120), fill(c, (90, 90, 108)), c.restore()) for a in range(3)])), x + xx * .74, y + 470, 1, (ts * 900 * (1 if i else -1)) % 360)
+    blend(g_[0], shape('mac31', 720, 720, f), x - 360, y)
+g_ = [None]
+def tied(g, em, x, y, s, rot=0):  # 柱と、しばるベルト
+    blend(g, shape('pole31', 60, 800, lambda c: (c.rectangle(8, 4, 44, 790), fill(c, (120, 116, 136), 1, INK, 10), c.rectangle(16, 4, 10, 790), fill(c, (190, 188, 206)))), x - 30, y - 770); put(g, spr('Z', em), x, y, s, rot, ay=1.)
+    for yy, w in ((-292, 206), (-236, 214)): put(g, shape(('belt31', w), w + 20, 60, lambda c: (rrect(c, 8, 10, w, 38, 12), fill(c, (92, 54, 40), 1, INK, 8), rrect(c, w / 2 - 18, 6, 48, 46, 8), fill(c, (226, 190, 90), 1, INK, 6))), x, y + yy, 1, rot)
+NCNT = [1, 2, 3, 5, 9, 18, 36, 72, 140, 250, 380, 510, 640, 770, 890, 999]
+def ctnock(t, ev, arg):
+    ts = TS(); n = hitn(t); k = since(t)
+    if t >= BOOM + .16:  # 命中の先は、見せない
+        g = np.zeros((VH, VW, 3), np.uint8); slam(g, txt('千本目', 'mincho', 300, (235, 30, 50), (60, 0, 10), 20, (0, 0, 0)), VW / 2, 800, P(t, BOOM + .30, .2), -5); songbar(g, t, 1665, '♪ 同じ曲'); put(g, txt('場面2  おしおき', 'gothic', 62, YEL, INK, 10), 40, 1476, 1, -1.9, ax=0); return g
+    if t >= STOP:  # 静止：砲口が、こっちを向く
+        def fr(c):
+            gr = cairo.RadialGradient(540, 860, 60, 540, 860, 1100); gr.add_color_stop_rgb(0, .5, .05, .1); gr.add_color_stop_rgb(1, .04, .01, .05); c.set_source(gr); c.paint()
+            for r, col in ((420, (150, 26, 44)), (350, (70, 74, 92)), (290, (36, 38, 50)), (238, (10, 8, 14))): c.arc(540, 860, r, 0, 7); fill(c, col, 1, INK, 14)
+            for a in range(8): c.arc(540 + 385 * math.cos(a * math.pi / 4 + .39), 860 + 385 * math.sin(a * math.pi / 4 + .39), 17, 0, 7); fill(c, (226, 190, 90), 1, INK, 6)
+        g = memo('muz31', lambda: shape('muz31s', VW, VH, fr)[:, :, :3].copy()).copy(); b = P(t, BOOM - .02, .18); put(g, ballimg(200), 540, 860, .62 + 6.5 * b ** 2.2, 200 * b)
+        if b <= 0: put(g, txt('のこり 1球', 'gothic', 150, WHITE, (170, 10, 40), 26, (0, 0, 0)), 540, 380, back(P(t, STOP + .02, .12)), -4)
+        return g
+    g = park(); em = 'scared' if n < 3 else 'cry'; fear = cl(t / 6); jit = (2 + 7 * fear) * math.sin(ts * 47)
+    for a, b, h in EXT:
+        if t >= h: put(g, ballimg(30), ZX + a, ZY + b, 1)
+    for i in range(n): a, b = AIM[i]; put(g, shape('crk31', 170, 170, lambda c: ([(c.move_to(85, 85), c.line_to(85 + 74 * math.cos(q * .785), 85 + 74 * math.sin(q * .785))) for q in range(8)], rgb(c, (250, 230, 200)), c.set_line_width(6), c.stroke())), ZX + a, ZY + b, 1, i * 23); put(g, ballimg(34), ZX + a, ZY + b, 1)
+    tied(g, em, ZX + jit * .5, ZY, .80, (1 + 3 * fear) * math.sin(ts * 13))
+    if n:  # 当たった所の、つちけむり
+        a, b = AIM[n - 1]; e = P(k, 0, .34); put(g, shape('puf31', 260, 260, lambda c: [(c.arc(130 + 70 * math.cos(q), 130 + 70 * math.sin(q), 50, 0, 7), fill(c, (255, 236, 210), .9)) for q in np.arange(0, 6.2, .9)]), ZX + a, ZY + b, .5 + .9 * e, 0, .9 * (1 - e))
+    nx = next((i for i, h in enumerate(HT) if 0 < h - t <= .16), None); mx, my = 330, 1046
+    if nx is not None and HT[nx] > 0: u = 1 - (HT[nx] - t) / .16; a, b = AIM[nx]; [put(g, ballimg(60), lerp(mx, ZX + a, u - .1 * j), lerp(my, ZY + b, u - .1 * j), lerp(1.5, .6, u), 700 * u, 1 - .3 * j) for j in (2, 1, 0) if u - .1 * j > 0]
+    if t > 4.3: [put(g, ballimg(60), lerp(mx, ZX + EXT[(int(t * 30) * 3 + j) % len(EXT)][0], u), lerp(my, ZY + EXT[(int(t * 30) * 3 + j) % len(EXT)][1], u), lerp(1.3, .6, u), 0, .85) for j, u in enumerate(((t * 9) % 1, (t * 9 + .37) % 1, (t * 9 + .71) % 1)) if j <= (t - 4.3) * 2.4]
+    fire = min((abs(h - .16 - t) for h in HT if h - .16 <= t + .02), default=9); rec = math.exp(-fire * 14); g_[0] = g; machine(rec if t < 4.4 else .5 + .5 * math.sin(ts * 70), ts)
+    if rec > .3: put(g, shape('flm31', 220, 220, lambda c: [(c.arc(110, 110, r, 0, 7), fill(c, col, .55)) for r, col in ((92, (255, 150, 60)), (56, (255, 230, 150)))]), mx, my, .5 + .6 * rec, 0, rec * .7)
+    # カメラ：引き → 顔のアップ → 引いて、にじり寄る
+    if 2.35 <= t < 3.55 or 4.0 <= t < 4.5: z, cx, cy = 1.75 + .12 * P(t, 2.35, 1.2), ZX, ZY - 520
+    else: z = 1 + .16 * eio(P(t, 4.5, 1.4)); cx, cy = lerp(540, ZX, P(t, 4.5, 1.4)), 860
+    s = (16 * math.exp(-k * 10) + (9 if t > 4.6 else 0)) if n else 0; g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[z, 0, 540 - cx * z + s * math.sin(ts * 83)], [0, z, 860 - cy * z + s * math.cos(ts * 71)]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); g = gloom(g, .55)
+    if t < 1.15: q = 1 - eo(P(t, .92, .22)); slam(g, txt('おしおき', 'mincho', 270, WHITE, (190, 10, 40), 44, (0, 0, 0)), VW / 2 - 1100 * (1 - q), 1130, P(t, .02, .16), -5); put(g, txt('『千本ノック』', 'gothic', 124, YEL, INK, 18), VW / 2 + 1100 * (1 - q), 1345, back(P(t, .25, .16)), -4)
+    else: hdr(g, f'のこり {1000 - NCNT[max(0, n - 1)]}球', 1 + .10 * math.exp(-k * 12), (255, 80, 90) if t > 4.4 else WHITE, 128)
+    songbar(g, t, 1665, '♪ 同じ曲'); put(g, txt('場面2  おしおき', 'gothic', 62, YEL, INK, 10), 1044, 1440, 1, -1.9, ax=1); put(g, txt('※原作のおしおき『千本ノック』がモデル', 'round', 30, YEL, INK, 5), 1060, 1846, ax=1); return g
+def ctsafe(t, ev, arg):  # 球が、体のまわりだけに
+    ts = TS(); g = park(); [put(g, ballimg(30), ZX + a, ZY + b, 1) for a, b, h in EXT]; [put(g, ballimg(34), ZX + a, ZY + b, 1) for a, b in AIM]; tied(g, 'cry', ZX + 3 * math.sin(ts * 50), ZY, .80); g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[1.24, 0, 540 - ZX * 1.24], [0, 1.24, 880 - 760 * 1.24]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); g = gloom(g, .4)
+    ptxt(g, word('セーフ!', 250, YEL, (24, 60, 10), (120, 220, 60)), VW / 2, 300, inn(t + .1), 12, 0, -6); return g
 def mini(k, t):  # 見くらべ用の小さい場面
     def mk(): 
-        f = B0[k]; a = f(t, {}, ''); return a[380:1330].copy()
+        f = B0[k]; a = f(t, {}, ''); y = 265 if k == 'ctnock' else 380; return a[y:y + 950].copy()
     return memo(('mini', k), mk)
 def ctboth(t, ev, arg):
     a, b, c = (E(ev, q) for q in 'abc'); g = court(t, 1.6, .5); hdr(g, 'どっちも 合う！？', back(P(t + .1, 0, .2)), YEL)
-    for i, (k, tt, s, x, y) in enumerate((('ctel', 3.0, '裁判の前', 290, 680), ('ctmochi', 3.45, 'おしおき', 790, 730))):
+    for i, (k, tt, s, x, y) in enumerate((('ctel', 2.9, '裁判の前', 290, 680), ('ctnock', 2.1, 'おしおき', 790, 730))):
         v = (a, b)[i]; q = back(P(v, 0, .22)) if v >= 0 else 0
         if q > .02: m = memo(('mn', i), lambda: cv2.copyMakeBorder(cv2.resize(mini(k, tt), (470, 414 + 90), interpolation=cv2.INTER_AREA), 12, 12, 12, 12, cv2.BORDER_CONSTANT, value=(YEL if i else PK)[::-1])); put(g, np.dstack([m, np.full(m.shape[:2], 255, np.uint8)]), x, y, q, -3 + 6 * i); put(g, txt(s, 'gothic', 100, WHITE, INK, 16), x, y + 268, q, -3 + 6 * i)
     if c >= 0: slam(g, txt('同じ曲！', 'gothic', 210, WHITE, (200, 10, 90), 34, (0, 0, 0)), VW / 2, 1168, P(c, 0, .2), -5)

@@ -80,4 +80,4 @@ if __name__ == '__main__':
     out = f'{R.WK}/v.mp4'; p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{VW}x{VH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-g', '60', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', out], stdin=subprocess.PIPE)
     for f in range(R.NF): p.stdin.write(frame(f).tobytes())
     p.stdin.close(); p.wait()
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', out, '-i', f'{R.WK}/mix.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-14.5:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', os.environ['OUT']]); print('完成', os.environ['OUT'])
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', out, '-i', f'{R.WK}/mix.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', getattr(R.sc, 'MASTER', 'loudnorm=I=-14.5:TP=-1.5:LRA=11'), '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', os.environ['OUT']]); print('完成', os.environ['OUT'])
