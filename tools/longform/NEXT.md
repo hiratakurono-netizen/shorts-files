@@ -315,3 +315,7 @@
 - スクエニの画像：FF7の決まり https://www.jp.square-enix.com/game/guideline/ff7sp/ （個人・YouTubeの収益化は可、権利表記が必要、過度な加工は禁止、音楽だけ・ムービーだけは禁止）→ 色も形も変えず、四角のまま置いた
 - 12/29 09:44 ユーザー「おk」。③FF7 予約に送信ずみ（二度上げない）：postId 83908a59-8db4-4436-9866-67dead5cbbae / revision ea29b6bd / publicationId bab2068d-aed2-4e43-afd9-fd1cf76db027。17:00までの残り枠0 → 17:02に①→②
   - YouTube側の予約完了：Y9VqxuwGQN4（18:00公開）。15:00の予約タスクは何もしなくてよい
+- ①長尺 送信ずみ（二度上げない）：postId 79db7bf2-949d-4099-9143-f9a322874dd4 / revision 6cc51185 / publicationId e81d2788-bfcb-4929-9101-75f2b6f44265。②の動画 uploadId 8c2a0595-2924-453c-9f19-98c1493474e7
+  - ①予約完了：8in_DCFdDFw（19:00公開、混雑で7回目に成功）
+- ②送信ずみ（二度上げない）：postId edde1f6d-f73a-4187-815c-9cec48aef57c / revision 2a5f09f2 / publicationId 88af07e8-69f6-4a4f-b89e-1e50cc7476af（20:00公開）
+  - ②予約完了：YN8Pz0kDuNI（20:00公開）。残り枠1本（12/30 17:00まで。12/30の③に使う）
