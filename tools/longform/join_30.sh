@@ -1,0 +1,2 @@
+cd /home/claude/re; (for f in work_30/v_*.mp4; do case $f in *part*) ;; *) echo "file '$(basename $f)'";; esac; done) > work_30/list.txt
+ffmpeg -y -v error -f concat -safe 0 -i work_30/list.txt -i work_30/mix.wav -map 0:v -map 1:a -c:v copy -af "acompressor=threshold=-20dB:ratio=2:attack=8:release=180:makeup=4dB,alimiter=limit=0.80:attack=3:release=60:level=disabled" -ar 48000 -c:a aac -b:a 192k -movflags +faststart -shortest $1
