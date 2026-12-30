@@ -90,7 +90,7 @@ L = [
 ['Z', 'banzai', 'かっこいいのだ！ ボクも、半年分を、捨てるのだーっ！', B('ctfire|2'), 'pos:hide', 'nosub:1', 'bgm:heavy', 'ev:a@0.6', 'ev:b@e-0.8', 'se:fire@0', 'se:hyun@e-0.75', 'se:bomb@e-0.4', 'hold:0.5'],
 ['M', 'jito', 'それ…冬休みの、宿題よね？', B('ctfire|2m'), 'nosub:1', 'bgm:stop'],
 ['M', 'jito', 'ただの、【未提出】よ。', 'nosub:1', 'ev:c@0.3', 'se:slam@0.35', 'hold:0.3'],
-['Z', 'panic', '千本ノックは、いやなのだーーっ！！', B('oshioki2'), 'nosub:1', 'bgm:heavy', 'se:shot@0.3', 'se:shot@0.8', 'se:shot@1.2', 'hold:0.8'],
+['Z', 'panic', '千本ノックは、いやなのだーーっ！！', B('oshioki2'), 'nosub:1', 'bgm:heavy', 'se:blow@0.06@.75', 'se:blow@0.69@.75', 'se:blow@1.19@.75', 'se:blow@1.59@.75', 'se:blow@1.9@.6', 'hold:0.8'],
 ['M', 'smile', 'あなたが、『ダンガンロンパ』に出会ったのは、いつ？ コメントで、教えてね。', B('ask30'), 'pos:normal', 'bgm:talk2', 'o:cry', 'hold:0.4'],
 ['T', '', '', B('end30'), 'pos:end', 'bgm:end', 'pause:5.0'],
 ]

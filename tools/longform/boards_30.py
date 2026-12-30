@@ -202,7 +202,7 @@ def kotae(t, ev, arg):  # 答え
     if a >= 0: put(g, txt('もっと おもしろいものを^見つけたから', 'mincho', 138, YEL, INK, 20, (0, 0, 0)), 960, 510, back(P(a, 0, .25)), -1.8)
     cap(g); return g
 def oshioki2(t, ev, arg):  # オチ：千本ノック
-    ts = TS(); g = cv2.resize(knock(1.25 + t * 1.1 if t < 1.2 else 2.6 + (t - 1.2) * 1.35), (W, H), interpolation=cv2.INTER_CUBIC); g = np.ascontiguousarray(g); bigt(g, 'おしおき', 960, 170, 2 - back(P(t, .05, .2)), 200, WHITE, (190, 10, 40), 34, -5, 'mincho'); bigt(g, 'のこり 1,000球', 960, 960, back(P(t, .4, .2)), 110, YEL, INK, 20, -2); return g
+    g = np.ascontiguousarray(cv2.resize(knock(min(5.92, 3.6 + .8 * t)), (W, H), interpolation=cv2.INTER_CUBIC)); bigt(g, 'おしおき', 350, 180, 2 - back(P(t, .05, .2)), 160, WHITE, (190, 10, 40), 30, -6, 'mincho'); bigt(g, '『千本ノック』', 1560, 950, back(P(t, .3, .2)), 92, YEL, INK, 18, -3); return g
 def ask30(t, ev, arg):
     g = vig(scr('s0', t, .5, blur=3), .4).copy(); band(g, 110, 520, 60, BLK, .86); stripes(g, 520, 548, 60, PK); put(g, txt('ダンガンロンパに^出会ったのは いつ？', 'gothic', 136, YEL, INK, 24, (0, 0, 0)), 960, 300, back(P(t, .2, .3)), -1.8); put(g, bubble(1000, 190, WHITE, INK, 40, .3), 960, 690, back(P(t, .9, .3))); put(g, txt('コメントで 教えてね', 'gothic', 80, INK), 960, 668, back(P(t, .95, .3))); cap(g); return g
 def end30(t, ev, arg):

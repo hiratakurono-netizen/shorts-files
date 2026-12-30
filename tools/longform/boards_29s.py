@@ -109,43 +109,98 @@ def tied(g, em, x, y, s, rot=0):  # 柱と、しばるベルト
     blend(g, shape('pole31', 60, 800, lambda c: (c.rectangle(8, 4, 44, 790), fill(c, (120, 116, 136), 1, INK, 10), c.rectangle(16, 4, 10, 790), fill(c, (190, 188, 206)))), x - 30, y - 770); put(g, spr('Z', em), x, y, s, rot, ay=1.)
     for yy, w in ((-292, 206), (-236, 214)): put(g, shape(('belt31', w), w + 20, 60, lambda c: (rrect(c, 8, 10, w, 38, 12), fill(c, (92, 54, 40), 1, INK, 8), rrect(c, w / 2 - 18, 6, 48, 46, 8), fill(c, (226, 190, 90), 1, INK, 6))), x, y + yy, 1, rot)
 NCNT = [1, 2, 3, 5, 9, 18, 36, 72, 140, 250, 380, 510, 640, 770, 890, 999]
-def ctnock(t, ev, arg):
+HITP = [(-60, -380), (92, -560), (20, -270), (-92, -600), (62, -430), (-34, -310), (0, -650), (80, -330), (-80, -480), (30, -570), (-20, -240), (72, -610), (-60, -340), (10, -480), (-90, -560), (50, -280)]   # 体の、当たる所
+HPV = [100, 92, 84, 75, 66, 57, 48, 40, 33, 27, 22, 17, 13, 9, 5, 3, 2]; BAM = ('バシッ！', 'ドガッ！', 'ボコッ！', 'バシッ！', 'ドカッ！', 'ボコッ！', 'バシッ！')
+def _pile():  # 足もとにたまる球（低い所へころがって、なだらかな山になる）
+    r = np.random.default_rng(8); top = {}; o = []
+    for q in range(150):
+        b = int(round(float(np.clip(r.normal(0, 200), -480, 480)) / 46))
+        while True:
+            h = top.get(b, 0); nb = min((b - 1, b + 1), key=lambda c: top.get(c, 0))
+            if top.get(nb, 0) < h and abs(nb) <= 11: b = nb
+            else: break
+        h = top.get(b, 0); top[b] = h + 1; o.append((b * 46 + (h % 2) * 22 + float(r.uniform(-6, 6)), 46 - h * 40 + float(r.uniform(-4, 4))))
+    return o
+PILE = _pile(); PT = [h + .45 for h in HT[1:7]] + [4.3 + 1.66 * (i / 144) ** .62 for i in range(144)]
+def zdm(em, st):  # きずあとのついた、ずんだもん（ばんそうこう・たんこぶ・よごれ）
+    a0 = spr('Z', em)
+    def ov(c):
+        def bandage(x, y, r, s=1.): c.save(); c.translate(x, y); c.rotate(r); c.scale(s, s); rrect(c, -44, -15, 88, 30, 14); fill(c, (255, 240, 214), 1, INK, 7); c.rectangle(-15, -15, 30, 30); fill(c, (240, 196, 150)); c.restore()
+        if st >= 1: bandage(420, 304, .75, .52); bandage(420, 304, -.75, .52)
+        if st >= 2: c.save(); c.translate(452, 118); c.rotate(.35); c.arc(0, 0, 46, math.pi, 0); c.line_to(46, 26); c.line_to(-46, 26); c.close_path(); fill(c, (255, 170, 170), 1, INK, 8); c.arc(-14, -18, 9, 0, 7); fill(c, WHITE, .9); c.restore(); bandage(452, 108, .9, .62); bandage(452, 108, -.7, .62)
+        if st >= 3: bandage(410, 880, .3, .9); [(c.move_to(x, y), [c.line_to(x + 13 * k, y + (12 if k % 2 else -8)) for k in range(1, 6)], rgb(c, (92, 66, 60), .75), c.set_line_width(6), c.stroke()) for x, y in ((300, 700), (392, 640), (318, 480), (250, 610))]
+        if st >= 4: bandage(350, 176, .06, .9); [(c.move_to(x, y), [c.line_to(x + 13 * k, y + (12 if k % 2 else -8)) for k in range(1, 6)], rgb(c, (92, 66, 60), .75), c.set_line_width(6), c.stroke()) for x, y in ((400, 340), (270, 760), (380, 760))]
+    def mk():
+        a = a0.copy(); h, w = a.shape[:2]; o = shape(('ovz', st), 721, 1100, ov); o = cv2.resize(o, (w, h)) if (h, w) != (1100, 721) else o; al = o[:, :, 3:].astype(np.float32) / 255; a[:, :, :3] = (a[:, :, :3] * (1 - al) + o[:, :, :3] * al).astype(np.uint8); a[:, :, 3] = np.maximum(a[:, :, 3], o[:, :, 3]); return a
+    return a0 if st <= 0 else memo(('zdm', em, st, talking('Z') if 'talking' in globals() else 0, cv2.mean(a0)[0]), mk)
+def tied2(g, em, st, x, y, s, rot=0, sq=1., belt=1, dy=0):
+    blend(g, shape('pole31', 60, 800, lambda c: (c.rectangle(8, 4, 44, 790), fill(c, (120, 116, 136), 1, INK, 10), c.rectangle(16, 4, 10, 790), fill(c, (190, 188, 206)))), ZX - 30, y - 770); put(g, zdm(em, st), x, y - dy, s, rot, 1, 2 - sq, sq, ay=1.)
+    if belt: [put(g, shape(('belt31', w), w + 20, 60, lambda c: (rrect(c, 8, 10, w, 38, 12), fill(c, (92, 54, 40), 1, INK, 8), rrect(c, w / 2 - 18, 6, 48, 46, 8), fill(c, (226, 190, 90), 1, INK, 6))), x, y + yy * sq, 1, rot) for yy, w in ((-292, 206), (-236, 214))]
+def hpbar(g, v, k=9., blink=0):  # 体力
+    col = (90, 220, 90) if v > 50 else (255, 210, 50) if v > 20 else (255, 60, 70); z = 1 + .05 * math.exp(-k * 12); put(g, shape('hpb', 1000, 84, lambda c: (rrect(c, 6, 6, 988, 72, 20), fill(c, BLK, .95, WHITE, 7))), 540, 262, z); put(g, txt('体力', 'gothic', 50, WHITE), 112, 261); w = int(690 * v / 100); cv2.rectangle(g, (190, 240), (880, 284), (60, 50, 60), -1); w = max(w, 9); (not blink or math.sin(TS() * 9) > -.4) and cv2.rectangle(g, (190, 240), (190 + w, 284), col[::-1], -1); put(g, txt(str(v), 'gothic', 58, col), 958, 260)
+def star31(): return shape('bam31', 300, 300, lambda c: (poly(c, [(150 + (140 if i % 2 == 0 else 74) * math.cos(i * math.pi / 9), 150 + (140 if i % 2 == 0 else 74) * math.sin(i * math.pi / 9)) for i in range(18)]), fill(c, (255, 226, 90), 1, INK, 9), poly(c, [(150 + (84 if i % 2 == 0 else 44) * math.cos(i * math.pi / 9), 150 + (84 if i % 2 == 0 else 44) * math.sin(i * math.pi / 9)) for i in range(18)]), fill(c, WHITE)))
+def balls_down(g, t):  # つもった球
+    for i, (x, y) in enumerate(PILE):
+        if t >= PT[i]: e = P(t, PT[i], .12); put(g, ballimg(30), ZX + x, ZY + y - 120 * (1 - e) ** 2 * (1 if e < 1 else 0), 1, i * 37)
+def dust31(i):
+    def mk(): a = shape(('dsts', i % 5), 620, 620, lambda c: ([(c.arc(310 + 130 * math.cos(q + i), 310 + 130 * math.sin(q + i), 110, 0, 7), fill(c, WHITE)) for q in np.arange(0, 6.2, .8)], c.arc(310, 310, 160, 0, 7), fill(c, WHITE)))[:, :, 3]; al = cv2.GaussianBlur(a, (0, 0), 30); return np.dstack([np.full((620, 620, 3), ((206, 180, 160), (186, 156, 142), (162, 128, 124))[i % 3][::-1], np.uint8), al])
+    return memo(('dst31', i), mk)
+def dust(g, k, a=1.):  # 土けむり
+    ts = TS()
+    for i in range(22): r_ = np.random.default_rng(i); x, y = 540 + r_.uniform(-560, 560) * (1 + .25 * k), 900 + r_.uniform(-620, 560) - 130 * k * r_.uniform(.2, 1); put(g, dust31(i), x, y, r_.uniform(.9, 1.6) * (1 + .3 * k), (ts * 14 + i * 40) % 360 * (1 if i % 2 else -1), a)
+def ctnock(t, ev, arg):  # 球は、つぎつぎ当たる。それでも、たおれない
     ts = TS(); n = hitn(t); k = since(t)
-    if t >= BOOM + .16:  # 命中の先は、見せない
-        g = np.zeros((VH, VW, 3), np.uint8); slam(g, txt('千本目', 'mincho', 300, (235, 30, 50), (60, 0, 10), 20, (0, 0, 0)), VW / 2, 800, P(t, BOOM + .30, .2), -5); songbar(g, t, 1665, '♪ 同じ曲'); put(g, txt('場面2  おしおき', 'gothic', 62, YEL, INK, 10), 40, 1476, 1, -1.9, ax=0); return g
+    if t >= BOOM + .16:  # さいごの1球：ドゴォン → けむりの中に、立っている影
+        u = t - BOOM - .16; g = park(); balls_down(g, 99); a = 1 - .35 * eio(P(u, .5, .8)); dust(g, u, a); v = eio(P(u, .55, .5)); z0 = zdm('angry', 4); sl = memo('sil31', lambda: np.dstack([np.full(z0.shape[:2] + (3,), (52, 30, 40), np.uint8), cv2.GaussianBlur(z0[:, :, 3], (0, 0), 3)])); v > 0 and (blend(g, shape('pls31', 60, 800, lambda c: (c.rectangle(8, 4, 44, 790), fill(c, (40, 30, 52)))), ZX - 30, ZY - 770, v * .9), put(g, sl, ZX + 4 * math.sin(ts * 40), ZY, .80, 0, v * .95, ay=1.), u > 1.0 and [put(g, shape('eye31', 70, 40, lambda c: (poly(c, [(4, 20), (35, 6), (66, 20), (35, 34)]), fill(c, (255, 236, 150)))), ZX + e_, ZY - 662, back(P(u, 1.0, .12)) * 1.05) for e_ in (-52, 26)]); dust(g, u + 2, .22 * v); s = 26 * math.exp(-u * 5); g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[1.1, 0, 540 - ZX * 1.1 + s * math.sin(ts * 83)], [0, 1.1, 880 - 680 * 1.1 + s * math.cos(ts * 71)]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
+        if u < .72: slam(g, txt('ドゴォン！', 'gothic', 190, WHITE, (150, 20, 30), 40, (0, 0, 0)), VW / 2, 760, P(u, 0, .14), -7)
+        if u > .75: put(g, txt('立っている…！？', 'gothic', 118, WHITE, INK, 22), 540, 230, back(P(u, .75, .2)), -3)
+        songbar(g, t, 1665, '♪ 同じ曲'); put(g, txt('場面2  おしおき', 'gothic', 62, YEL, INK, 10), 1044, 1440, 1, -1.9, ax=1); return g
     if t >= STOP:  # 静止：砲口が、こっちを向く
         def fr(c):
             gr = cairo.RadialGradient(540, 860, 60, 540, 860, 1100); gr.add_color_stop_rgb(0, .5, .05, .1); gr.add_color_stop_rgb(1, .04, .01, .05); c.set_source(gr); c.paint()
             for r, col in ((420, (150, 26, 44)), (350, (70, 74, 92)), (290, (36, 38, 50)), (238, (10, 8, 14))): c.arc(540, 860, r, 0, 7); fill(c, col, 1, INK, 14)
             for a in range(8): c.arc(540 + 385 * math.cos(a * math.pi / 4 + .39), 860 + 385 * math.sin(a * math.pi / 4 + .39), 17, 0, 7); fill(c, (226, 190, 90), 1, INK, 6)
         g = memo('muz31', lambda: shape('muz31s', VW, VH, fr)[:, :, :3].copy()).copy(); b = P(t, BOOM - .02, .18); put(g, ballimg(200), 540, 860, .62 + 6.5 * b ** 2.2, 200 * b)
-        if b <= 0: put(g, txt('のこり 1球', 'gothic', 150, WHITE, (170, 10, 40), 26, (0, 0, 0)), 540, 380, back(P(t, STOP + .02, .12)), -4)
+        if b <= 0: put(g, txt('のこり 1球', 'gothic', 150, WHITE, (170, 10, 40), 26, (0, 0, 0)), 540, 420, back(P(t, STOP + .02, .12)), -4); hpbar(g, 2, 9, 1)
         return g
-    g = park(); em = 'scared' if n < 3 else 'cry'; fear = cl(t / 6); jit = (2 + 7 * fear) * math.sin(ts * 47)
-    for a, b, h in EXT:
-        if t >= h: put(g, ballimg(30), ZX + a, ZY + b, 1)
-    for i in range(n): a, b = AIM[i]; put(g, shape('crk31', 170, 170, lambda c: ([(c.move_to(85, 85), c.line_to(85 + 74 * math.cos(q * .785), 85 + 74 * math.sin(q * .785))) for q in range(8)], rgb(c, (250, 230, 200)), c.set_line_width(6), c.stroke())), ZX + a, ZY + b, 1, i * 23); put(g, ballimg(34), ZX + a, ZY + b, 1)
-    tied(g, em, ZX + jit * .5, ZY, .80, (1 + 3 * fear) * math.sin(ts * 13))
-    if n:  # 当たった所の、つちけむり
-        a, b = AIM[n - 1]; e = P(k, 0, .34); put(g, shape('puf31', 260, 260, lambda c: [(c.arc(130 + 70 * math.cos(q), 130 + 70 * math.sin(q), 50, 0, 7), fill(c, (255, 236, 210), .9)) for q in np.arange(0, 6.2, .9)]), ZX + a, ZY + b, .5 + .9 * e, 0, .9 * (1 - e))
+    rapid = t > 4.3; st = 0 if n < 3 else 1 if n < 5 else 2 if n < 7 else 3 if n < 11 else 4
+    g = park(); [put(g, ballimg(30), ZX + a, ZY + b, 1) for a, b, h in EXT[::4] if t >= h]
+    e = math.exp(-k * 10) if n else 0; hx, hy = HITP[(n - 1) % 16] if n else (0, 0); d = 1 if hx <= 0 else -1; hit = n and k < .22
+    face = 3.22 <= t < 3.62 or 5.05 <= t < 5.5; em = 'scared' if n == 0 else 'angry' if face and (t > 5 or not hit) else 'cry' if hit or rapid else 'scared' if n < 3 else 'angry'; tr = (2 + 6 * cl(t / 6)) * math.sin(ts * 47)
+    tied2(g, em, st, ZX + d * 30 * e + tr * .5, ZY, .80, d * 8 * e + (1.5 * math.sin(ts * 31) if rapid else math.sin(ts * 13)), 1 - .07 * e)
+    for i in range(1, min(n, 9) + 1):  # 当たった球は、はねて落ちる
+        q = t - HT[i - 1]; a, b = HITP[i - 1]; v = (1 if i % 2 else -1) * (230 + 37 * (i * 5 % 7)); yy = b - 520 * q + 1150 * q * q; q < .62 and yy < 40 and put(g, ballimg(46), ZX + a + v * q, ZY + yy, 1, 500 * q)
+    balls_down(g, t)
+    if n and not (face and hy < -420): 
+        q = P(k, 0, .26); put(g, star31(), ZX + hx, ZY + hy, .55 + .75 * eo(q), n * 31, 1 - q ** 2)
+        if n <= 7: put(g, txt(BAM[n - 1], 'gothic', 120, WHITE, (190, 20, 40), 22, (0, 0, 0)), ZX + (250 if hx > 0 else -290) + 0, ZY + hy - 90, back(P(k, 0, .1)), -9 * d, 1 - P(k, .32, .12))
+    if rapid: 
+        for q in range(3): r_ = np.random.default_rng(int(ts * 15) * 3 + q); a, b = r_.uniform(-110, 110), r_.uniform(-660 if not face else -400, -200); put(g, star31(), ZX + a, ZY + b, r_.uniform(.35, .75), int(r_.integers(0, 90)), .9)
     nx = next((i for i, h in enumerate(HT) if 0 < h - t <= .16), None); mx, my = 330, 1046
-    if nx is not None and HT[nx] > 0: u = 1 - (HT[nx] - t) / .16; a, b = AIM[nx]; [put(g, ballimg(60), lerp(mx, ZX + a, u - .1 * j), lerp(my, ZY + b, u - .1 * j), lerp(1.5, .6, u), 700 * u, 1 - .3 * j) for j in (2, 1, 0) if u - .1 * j > 0]
-    if t > 4.3: [put(g, ballimg(60), lerp(mx, ZX + EXT[(int(t * 30) * 3 + j) % len(EXT)][0], u), lerp(my, ZY + EXT[(int(t * 30) * 3 + j) % len(EXT)][1], u), lerp(1.3, .6, u), 0, .85) for j, u in enumerate(((t * 9) % 1, (t * 9 + .37) % 1, (t * 9 + .71) % 1)) if j <= (t - 4.3) * 2.4]
+    if nx is not None and HT[nx] > 0: u = 1 - (HT[nx] - t) / .16; a, b = HITP[nx]; [put(g, ballimg(60), lerp(mx, ZX + a, u - .1 * j), lerp(my, ZY + b, u - .1 * j), lerp(1.5, .7, u), 700 * u, 1 - .3 * j) for j in (2, 1, 0) if u - .1 * j > 0]
+    if rapid and not face: [put(g, ballimg(60), lerp(mx, ZX + HITP[(int(t * 9 + o) * 3 + j) % 16][0], u), lerp(my, ZY + HITP[(int(t * 9 + o) * 3 + j) % 16][1], u), lerp(1.3, .65, u), 0, .9) for j, o in enumerate((0, .37, .71)) for u in ((t * 9 + o) % 1,) if j <= (t - 4.3) * 2.4]
     fire = min((abs(h - .16 - t) for h in HT if h - .16 <= t + .02), default=9); rec = math.exp(-fire * 14); g_[0] = g; machine(rec if t < 4.4 else .5 + .5 * math.sin(ts * 70), ts)
     if rec > .3: put(g, shape('flm31', 220, 220, lambda c: [(c.arc(110, 110, r, 0, 7), fill(c, col, .55)) for r, col in ((92, (255, 150, 60)), (56, (255, 230, 150)))]), mx, my, .5 + .6 * rec, 0, rec * .7)
-    # カメラ：引き → 顔のアップ → 引いて、にじり寄る
-    if 2.35 <= t < 3.55 or 4.0 <= t < 4.5: z, cx, cy = 1.75 + .12 * P(t, 2.35, 1.2), ZX, ZY - 520
-    else: z = 1 + .16 * eio(P(t, 4.5, 1.4)); cx, cy = lerp(540, ZX, P(t, 4.5, 1.4)), 860
-    s = (16 * math.exp(-k * 10) + (9 if t > 4.6 else 0)) if n else 0; g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[z, 0, 540 - cx * z + s * math.sin(ts * 83)], [0, z, 860 - cy * z + s * math.cos(ts * 71)]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); g = gloom(g, .55)
+    # カメラ：引き → 顔のアップ（たえる顔）→ 引いて、にじり寄る
+    if 3.22 <= t < 3.62 or 5.05 <= t < 5.5: z, cx, cy = 1.7 + .15 * P(t, 3.22 if t < 4 else 5.05, .5), ZX, ZY - 500
+    else: z = 1 + .16 * eio(P(t, 5.5, .45)); cx, cy = lerp(540, ZX, P(t, 5.5, .45)), 860
+    s = (24 * e + (9 if rapid else 0)) if n else 0; g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[z, 0, 540 - cx * z + s * math.sin(ts * 83)], [0, z, 860 - cy * z + s * math.cos(ts * 71)]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); g = gloom(g, .5)
     if t < 1.15: q = 1 - eo(P(t, .92, .22)); slam(g, txt('おしおき', 'mincho', 270, WHITE, (190, 10, 40), 44, (0, 0, 0)), VW / 2 - 1100 * (1 - q), 1130, P(t, .02, .16), -5); put(g, txt('『千本ノック』', 'gothic', 124, YEL, INK, 18), VW / 2 + 1100 * (1 - q), 1345, back(P(t, .25, .16)), -4)
-    else: hdr(g, f'のこり {1000 - NCNT[max(0, n - 1)]}球', 1 + .10 * math.exp(-k * 12), (255, 80, 90) if t > 4.4 else WHITE, 128)
+    else: hdr(g, f'のこり {1000 - NCNT[max(0, n - 1)]}球', 1 + .10 * math.exp(-k * 12), (255, 80, 90) if rapid else WHITE, 128); hpbar(g, HPV[min(n, 16)], k)
+    if 3.22 <= t < 3.62: put(g, txt('ぐぬぬ…！', 'gothic', 150, WHITE, (30, 90, 40), 26, (0, 0, 0)), 540, 1240, back(P(t, 3.24, .12)), -5)
+    if 5.05 <= t < 5.5: put(g, txt('たおれないのだ！', 'gothic', 120, YEL, (150, 20, 30), 26, (0, 0, 0)), 540, 1240, back(P(t, 5.07, .12)), -5)
     songbar(g, t, 1665, '♪ 同じ曲'); put(g, txt('場面2  おしおき', 'gothic', 62, YEL, INK, 10), 1044, 1440, 1, -1.9, ax=1); put(g, txt('※原作のおしおき『千本ノック』がモデル', 'round', 30, YEL, INK, 5), 1060, 1846, ax=1); return g
-def ctsafe(t, ev, arg):  # 球が、体のまわりだけに
-    ts = TS(); g = park(); [put(g, ballimg(30), ZX + a, ZY + b, 1) for a, b, h in EXT]; [put(g, ballimg(34), ZX + a, ZY + b, 1) for a, b in AIM]; tied(g, 'cry', ZX + 3 * math.sin(ts * 50), ZY, .80); g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[1.24, 0, 540 - ZX * 1.24], [0, 1.24, 880 - 760 * 1.24]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); g = gloom(g, .4)
-    ptxt(g, word('セーフ!', 250, YEL, (24, 60, 10), (120, 220, 60)), VW / 2, 300, inn(t + .1), 12, 0, -6); return g
+def ctsafe(t, ev, arg):  # 耐えきった
+    ts = TS(); f = E(ev, 'a'); g = park(); balls_down(g, 99); u = f if f >= 0 else 0; up = f >= 0; tied2(g, 'banzai' if up else 'angry', 4, ZX + (0 if up else 4 * math.sin(ts * 44)), ZY, .80, 2.5 * math.sin(ts * 9) if up else 0, 1 + .05 * math.exp(-u * 8) * up, not up, 46 * abs(math.sin(ts * 8)) * up)
+    if up: [put(g, shape(('blt', q), 120, 60, lambda c: (rrect(c, 8, 10, 104, 38, 12), fill(c, (92, 54, 40), 1, INK, 8))), ZX + s_ * (90 + 900 * u), ZY - 270 - 700 * u + 1500 * u * u - q * 40, 1, s_ * 700 * u) for q, s_ in enumerate((-1, 1, -1, 1))]
+    a = .5 * (1 - P(t, 0, .8)); a > .02 and dust(g, 1.3 + t, a)
+    g = np.ascontiguousarray(cv2.warpAffine(g, np.float32([[1.1, 0, 540 - ZX * 1.1], [0, 1.1, 880 - 680 * 1.1]]), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)); g = gloom(g, .4 * (1 - P(u, 0, .3)))
+    hdr(g, '1,000球 終わり', back(P(t + .1, 0, .2)), WHITE, 120); hpbar(g, 1, 9, 1)
+    if up: ptxt(g, word('耐えきった！', 158, YEL, (24, 60, 10), (120, 220, 60)), VW / 2 + 10, 1160, inn(u), 12, 0, -6)
+    return g
 def mini(k, t):  # 見くらべ用の小さい場面
     def mk(): 
-        f = B0[k]; a = f(t, {}, ''); y = 265 if k == 'ctnock' else 380; return a[y:y + 950].copy()
+        f = B0[k]; a = f(t, {}, ''); y = 306 if k == 'ctnock' else 380; return a[y:y + 950].copy()
     return memo(('mini', k), mk)
 def ctboth(t, ev, arg):
     a, b, c = (E(ev, q) for q in 'abc'); g = court(t, 1.6, .5); hdr(g, 'どっちも 合う！？', back(P(t + .1, 0, .2)), YEL)
