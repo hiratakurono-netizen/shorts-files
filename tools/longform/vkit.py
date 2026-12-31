@@ -8,7 +8,7 @@ def cur(): return C.RM.its[C.RM.idx[C.FR]]
 def talking(w): it = cur(); return it['who'] == w and it['vs'] <= TS() < it['vs'] + it['dur']
 def spr(w, e, sc=1.): m = C.RM.mouth[C.FR] if talking(w) else 'h' if w == 'Z' and e in ('panic', 'shock', 'scared', 'cry') else 'c'; return C.RM.chara(w, e, m, int((C.RM.blinkZ if w == 'Z' else C.RM.blinkM)[C.FR]) if e != 'panic' else 0)
 def stand(g, w, e, x, y, s=1., rot=0.):  # しゃべると少しはずむ立ち絵（y=頭の上）
-    ts = TS(); b = 9 * abs(math.sin(ts * 8.2)) if talking(w) else 3 * math.sin(ts * 1.7); put(g, spr(w, e), x, y - b, s, rot, 1, 1, 1 + .008 * math.sin(ts * 2.3), ay=0.)
+    ts = TS(); b = (9 * (.45 if CALM else 1)) * abs(math.sin(ts * (5 if CALM else 8.2))) if talking(w) else 3 * math.sin(ts * 1.7); put(g, spr(w, e), x, y - b, s, rot, 1, 1, 1 + .008 * math.sin(ts * 2.3), ay=0.)
 def lines(it, font, px, lim):  # 句読点を消して、2行までに分ける
     def mk():
         if '^' in it['text']:

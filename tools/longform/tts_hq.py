@@ -45,7 +45,7 @@ for i, row in enumerate(sc.L):
     if who == 'T' or not text: durs.append({'i': i, 'who': who, 'dur': pause or 1.0, 'mora': []}); continue
     st = next((c[2:] for c in row[3:] if c.startswith('v:')), None)
     v = SP[st] if st else (ZE.get(ex) if who == 'Z' else ME.get(ex) if who == 'M' else None) or V[who]
-    spk, sp, pit, into, vol, pz = v; rd = reading(text); key = json.dumps([getattr(sc, 'FLOW', 0), v, rd, getattr(sc, 'KFIX', []) if 'モノクマ' in rd or getattr(sc, 'FLOW', 0) else 0], ensure_ascii=False); f = f'{OUT}/{i:03d}'
+    v = (v[0], round(v[1] * getattr(sc, 'SPD', 1), 4), *v[2:5], v[5] * getattr(sc, 'PZ', 1)); spk, sp, pit, into, vol, pz = v; rd = reading(text); key = json.dumps([getattr(sc, 'FLOW', 0), v, rd, getattr(sc, 'KFIX', []) if 'モノクマ' in rd or getattr(sc, 'FLOW', 0) else 0], ensure_ascii=False); f = f'{OUT}/{i:03d}'
     if not (os.path.exists(f + '.wav') and os.path.exists(f + '.json') and json.load(open(f + '.json'))['key'] == key):
         q = json.loads(api('audio_query', {'text': rd, 'speaker': spk}))
         ka = q['kana']
@@ -55,7 +55,7 @@ for i, row in enumerate(sc.L):
         FL = getattr(sc, 'FLOW', 0); mk = re.findall('[、。！？…]+', (flow(re.sub(r'[【】《》^]', '', text)) if FL else '').rstrip('。！？…')); ps = [ap for ap in q['accent_phrases'] if ap['pause_mora']]
         for k, ap in enumerate(ps):
             L_ = ap['pause_mora']['vowel_length'] * pz
-            if FL: kind = mk[k] if len(mk) == len(ps) else '。'; L_ = min(L_, .20) if kind == '、' else min(max(L_, .30), .42)  # 、=息つぎ 。…=文の切れ目
+            if FL: kind = mk[k] if len(mk) == len(ps) else '。'; z_ = getattr(sc, 'PZ', 1); L_ = min(L_, .20 * z_) if kind == '、' else min(max(L_, .30 * z_), .42 * z_)  # 、=息つぎ 。…=文の切れ目
             ap['pause_mora']['vowel_length'] = max(.12, L_)
         open(f + '.wav', 'wb').write(api('synthesis', {'speaker': spk}, json.dumps(q).encode()))
         t = .05; mora = []

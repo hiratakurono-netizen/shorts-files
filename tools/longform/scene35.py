@@ -84,19 +84,20 @@ def scene(w, h, ks, t, props=1, ghost=0.):  # ks=[(色, 変わった時刻)…]�
     cur_ = [q for q in ks if q[1] <= t]; base = room35(w, h); L = LAY(w, h)
     if not cur_: g = base.copy(); k = None
     else:
-        k, a = cur_[-1]; u = t - a; q = eo(P(u, 0, .26)); pv = cur_[-2][0] if len(cur_) > 1 else None; dr = cl(.25 + .75 * eo(P(u, .1, .9)))
-        if u >= .26 or pv is None and u >= .26: g = memo(('done35', w, h, k, round(dr * 10)), lambda: (lambda s: (blend(s, paint(w, h, k, dr), 0, 0), s)[1])(grade(base, k).copy())).copy()
+        k, a = cur_[-1]; u = t - a; RV = .26 * (1.8 if CALM else 1); q = eo(P(u, 0, .26)); pv = cur_[-2][0] if len(cur_) > 1 else None; dr = cl(.25 + .75 * eo(P(u, .1, .9)))
+        if u >= RV: g = memo(('done35', w, h, k, round(dr * 10)), lambda: (lambda s: (blend(s, paint(w, h, k, dr), 0, 0), s)[1])(grade(base, k).copy())).copy()
         else:
             g0 = grade(base, pv).copy() if pv else base.copy(); pv and blend(g0, paint(w, h, pv, 1.), 0, 0); g1 = grade(base, k).copy(); blend(g1, paint(w, h, k, .3), 0, 0); m = np.clip((q * math.hypot(w, h) * .62 - rmask(w, h)) / 30, 0, 1)[:, :, None]; g = (g0 * (1 - m) + g1 * m).astype(np.uint8)
-        if u < .5:  # 飛ぶしぶき
+        if u < (.8 if CALM else .5):  # 飛ぶしぶき
+            u = u * .62 if CALM else u
             r = np.random.default_rng(6)
-            for i in range(26): th = r.uniform(0, 6.28); v = r.uniform(700, 2100); s = r.uniform(12, 40); x, y = L['cx'] + v * u * math.cos(th), L['cy'] + v * u * math.sin(th) + 900 * u * u; cv2.circle(g, (int(x), int(y)), int(s + 7), INK[::-1], -1, cv2.LINE_AA); cv2.circle(g, (int(x), int(y)), int(s), COLS[k][::-1], -1, cv2.LINE_AA)
+            for i in range(12 if CALM else 26): th = r.uniform(0, 6.28); v = r.uniform(700, 2100); s = r.uniform(12, 40); x, y = L['cx'] + v * u * math.cos(th), L['cy'] + v * u * math.sin(th) + 900 * u * u; cv2.circle(g, (int(x), int(y)), int(s + 7), INK[::-1], -1, cv2.LINE_AA); cv2.circle(g, (int(x), int(y)), int(s), COLS[k][::-1], -1, cv2.LINE_AA)
     put(g, outline(w, h), L['ox'], L['oy'], 1, 0)
     if props:
         for n, x, y in ((1, L['ox'] - 330, L['oy'] - 20), (2, L['ox'] + 300, L['oy'] - 52)): put(g, tent(n), x, y, 1.1 if h > w else .95); put(g, txt(str(n), 'gothic', 56, INK), x, y + 2, 1.1 if h > w else .95)
     return g
 def shake(g, u, amp=22):  # 当たった瞬間のゆれ
     if u > .4: return g
-    s = amp * math.exp(-u * 11); h, w = g.shape[:2]; return np.ascontiguousarray(cv2.warpAffine(g, np.float32([[1.03, 0, -.015 * w + s * math.sin(u * 83)], [0, 1.03, -.015 * h + s * math.cos(u * 71)]]), (w, h), borderMode=cv2.BORDER_REPLICATE))
+    amp *= .3 if CALM else 1; s = amp * math.exp(-u * 11); h, w = g.shape[:2]; return np.ascontiguousarray(cv2.warpAffine(g, np.float32([[1.03, 0, -.015 * w + s * math.sin(u * 83)], [0, 1.03, -.015 * h + s * math.cos(u * 71)]]), (w, h), borderMode=cv2.BORDER_REPLICATE))
 if __name__ == '__main__':
     A = [cv2.resize(scene(1080, 1920, [(k, 0)], 2.), (270, 480), interpolation=cv2.INTER_AREA) for k in 'rbgyp']; B = [cv2.resize(scene(1920, 1080, [(k, 0)], 2.), (450, 253), interpolation=cv2.INTER_AREA) for k in 'rbp']; a = np.hstack(A); b = np.hstack(B); b = cv2.copyMakeBorder(b, 0, 0, 0, a.shape[1] - b.shape[1], cv2.BORDER_CONSTANT) if b.shape[1] < a.shape[1] else b[:, :a.shape[1]]; cv2.imwrite('/tmp/a.jpg', np.vstack([a, b]), [1, 92])

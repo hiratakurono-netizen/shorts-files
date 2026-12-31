@@ -1,5 +1,5 @@
 # 高品質版の共通部品（描画・動き・文字）
-import math, cv2, cairo, numpy as np
+import os, math, cv2, cairo, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 W, H, FPS = 1920, 1080, 30
 FD = 'fonts/'
@@ -17,8 +17,9 @@ WHITE = (255, 255, 255)
 cl = lambda x, a=0., b=1.: max(a, min(b, x))
 def eo(x): x = cl(x); return 1 - (1 - x) ** 3
 def eio(x): x = cl(x); return x * x * (3 - 2 * x)
-def back(x, s=1.9): x = cl(x) - 1; return x * x * ((s + 1) * x + s) + 1
-def P(t, t0, d): return cl((t - t0) / d)
+CALM = float(os.environ.get('CALM', 0))   # 1=ゆっくりモード（12/31 ユーザー「テンポが早すぎて疲れる」）
+def back(x, s=.7 if CALM else 1.9): x = cl(x) - 1; return x * x * ((s + 1) * x + s) + 1
+def P(t, t0, d): return cl((t - t0) / (d * (1.8 if CALM else 1)))
 def lerp(a, b, k): return a + (b - a) * k
 # キャッシュ
 _c = {}
@@ -145,7 +146,7 @@ def stamp(t, col=RED, px=120):
     return memo(('stamp', t, col, px), mk)
 def slam(d, s, cx, cy, p, rot=-10, sc=1.):  # ハンコがドンと押される
     if p <= 0: return
-    k = 1 + 1.6 * (1 - eo(p)); put(d, s, cx, cy, sc * k, rot, cl(p * 3))
+    k = 1 + (.25 if CALM else 1.6) * (1 - eo(p)); put(d, s, cx, cy, sc * k, rot, cl(p * 3))
 def person(col=(70, 74, 96), key=0):  # 汎用の人型
     def f(c): c.arc(60, 46, 34, 0, 7); fill(c, col); rrect(c, 14, 88, 92, 110, 40); fill(c, col)
     return shape(('person', col), 120, 200, f)

@@ -18,7 +18,7 @@ def bul(s):  # 証拠の弾（字を変えられる）
     def mk():
         a = bullet().copy(); q = a[:, :, :3].copy(); cv2.rectangle(q, (268, 80), (876, 220), (12, 40, 18), -1); put(q, txt(s, 'gothic', 92 if len(s) < 6 else 78, WHITE), 572, 146); a[:, :, :3] = q; return a
     return memo(('b27', s), mk)
-inn = lambda v, d=.22: 2.2 - 1.2 * back(P(v, 0, d), 1.4)
+inn = lambda v, d=.22: (1.25 - .25 * eo(P(v, 0, d))) if CALM else 2.2 - 1.2 * back(P(v, 0, d), 1.4)
 HUD = {'v': '被告：初代『ダンガンロンパ』'}
 def ctop(t, ev, arg):  # つかみ：言葉が飛ぶ → 弾 → それは違うわ！
     ts = TS(); w, h = SZ; w1, w2, w3, w4, lock, fire, hit, cut = (E(ev, k) for k in ('w1', 'w2', 'w3', 'w4', 'lock', 'fire', 'hit', 'cut'))

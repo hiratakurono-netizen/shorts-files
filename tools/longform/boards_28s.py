@@ -2,7 +2,7 @@
 from vkit import *
 from court import word, ptxt, speed, burst, shards
 import boards_ct as ct
-ZSPR = {}; PK, BLK, LIME = (255, 30, 130), (16, 12, 22), (150, 220, 70); inn = lambda v, d=.2: 2.2 - 1.2 * back(P(v, 0, d), 1.4)
+ZSPR = {}; PK, BLK, LIME = (255, 30, 130), (16, 12, 22), (150, 220, 70); inn = lambda v, d=.2: (1.25 - .25 * eo(P(v, 0, d))) if CALM else 2.2 - 1.2 * back(P(v, 0, d), 1.4)
 CR = '画像：©Spike Chunsoft Co., Ltd.　※個人の非公式チャンネルです'
 def raw(n): return memo(('r28', n), lambda: cv2.imread(f'img/dr1/{n}.jpg'))
 def band(g, y0, y1, dy, col, a=1.): blend(g, shape(('vb', y0, y1, dy, col, a), VW, VH, lambda c: (poly(c, [(-10, y0), (1090, y0 - dy), (1090, y1 - dy), (-10, y1)]), fill(c, col, a))), 0, 0)

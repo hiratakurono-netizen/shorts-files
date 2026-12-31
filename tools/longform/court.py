@@ -187,7 +187,7 @@ def speed(g, ts, col, a, cx=.5, cy=.5, n=110):
         r = np.random.default_rng(s + 40); w, h = SZ[0] // 2, SZ[1] // 2; su, c = surf(w, h); c.translate(w * cx, h * cy); L = math.hypot(w, h)
         for i in range(n): q = r.uniform(0, 6.283); r0 = r.uniform(.30, .62) * L * .62; d = r.uniform(.004, .018); poly(c, [(r0 * math.cos(q), r0 * math.sin(q)), (L * math.cos(q - d), L * math.sin(q - d)), (L * math.cos(q + d), L * math.sin(q + d))]); fill(c, col)
         return cv2.resize(arr(su), (SZ[0], SZ[1]))
-    s = int(ts * 15) % 4; blend(g, memo(('ctspd', s, col, cx, cy, n, tuple(SZ)), lambda: mk(s)), 0, 0, a)
+    s = 0 if CALM else int(ts * 15) % 4; blend(g, memo(('ctspd', s, col, cx, cy, n, tuple(SZ)), lambda: mk(s)), 0, 0, a * (.5 if CALM else 1))
 def cutface(who, m):
     def mk():
         a = cv2.imread(f"hq/cut/{who}_{m}.png", -1); a = a[:900]; a = a[:, ::-1].copy() if who == 'met' else a; al = a[:, :, 3:] / 255.; c = np.dstack([(a[:, :, :3] * al).astype(np.uint8), a[:, :, 3]]); k = 2.1
@@ -204,7 +204,8 @@ def cutin(t, ts, who, wds, c1, c2, tw, W0=None):  # 全画面カットイン。w
     sh = 0
     for s, px, x, y, a in wds:
         p = P(t, a, .13)
-        if p > 0: j = 7 * math.exp(-5 * (t - a)) * math.sin(t * 90); slam(g, word(s, px, WHITE, (20, 4, 24), tw), x * w + j, y * h, p, -7 * (1 if who == 'M' else -1), 1.); sh += 26 * math.exp(-9 * (t - a - .1)) if t > a + .1 else 0
+        if p > 0: j = (0 if CALM else 7) * math.exp(-5 * (t - a)) * math.sin(t * 90); slam(g, word(s, px, WHITE, (20, 4, 24), tw), x * w + j, y * h, p, -7 * (1 if who == 'M' else -1), 1.); sh += 26 * math.exp(-9 * (t - a - .1)) if t > a + .1 else 0
+    sh *= .2 if CALM else 1
     if sh > .6: g = cv2.warpAffine(g, np.float32([[1.03, 0, -.015 * w + sh * math.sin(ts * 77)], [0, 1.03, -.015 * h + sh * .7 * math.sin(ts * 91)]]), (w, h), borderMode=cv2.BORDER_REPLICATE)
     return g
 def white(g, a): return g if a <= .01 else cv2.addWeighted(g, 1 - a, np.full_like(g, 255), a, 0)

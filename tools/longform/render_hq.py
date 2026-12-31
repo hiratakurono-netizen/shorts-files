@@ -78,7 +78,7 @@ def draw_char(g, w, f, it):
     b = int((blinkZ if w == 'Z' else blinkM)[f]) if e not in ('scary', 'scary2', 'panic') else 0
     sp = chara(w, e, m, b); sx = sy = 1.; rot = 0.; ph = 0 if w == 'Z' else 1.7
     sy *= 1 + .008 * math.sin(ts * 2.3 + ph); y += 3 * math.sin(ts * 1.6 + ph)
-    if talk and e not in ('scary', 'scary2'): y -= 5 * abs(math.sin(ts * 8.2)); rot += .7 * math.sin(ts * 4.1)
+    if talk and e not in ('scary', 'scary2'): y -= (3 if CALM else 5) * abs(math.sin(ts * (5 if CALM else 8.2))); rot += .7 * math.sin(ts * (2.5 if CALM else 4.1))
     since = ts - it['t0'];  # 表情が変わった瞬間にぷるんと動く
     if since < .3 and (it['i'] == 0 or its[it['i'] - 1]['ez' if w == 'Z' else 'em'] != e): q = math.sin(since / .3 * math.pi); sy *= 1 + .035 * q; sx *= 1 - .02 * q
     for a, n in mot[w]:

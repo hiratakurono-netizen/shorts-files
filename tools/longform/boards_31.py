@@ -28,10 +28,11 @@ def ctroom(t, ev, arg):  # 実験の部屋
     lab(g, k, back(P(u, 0, .2)), 'もし 血が' if k != 'p' else ('この部屋の 血') if u > 3 else '最後は…')
     for e, s, fn, col, st, px in (('R', '重い…', 'mincho', WHITE, (90, 0, 10), 210), ('B', 'ペンキ！', 'pop', WHITE, (20, 60, 170), 180), ('Y', 'カレー！', 'pop', WHITE, (150, 80, 0), 180), ('G', 'おかわり！', 'pop', YEL, (40, 100, 20), 170), ('P', 'かっこいい！', 'gothic', WHITE, (24, 6, 34), 150)):
         if e in ev and k == e.lower(): put(g, txt(s, fn, px, col, st, px // 7, (0, 0, 0)), LX, LY, back(P(ev[e], .02, .22)) * (1 + .02 * math.sin(ts * 9)), -5)
+    if 'S' in ev: q = back(P(ev['S'], 0, .25)); put(g, shape('spl35', 1180, 200, lambda c: (rrect(c, 10, 10, 1160, 180, 30), fill(c, BLK, .95, (90, 170, 255), 9))), LX, 690, q); put(g, txt('「ペンキっぽくて 血に見えなかった」', 'gothic', 60, WHITE), LX, 668, q); put(g, txt('小高和剛さん（ファミ通.com・2026年9月／要旨）', 'round', 34, (170, 214, 255)), LX, 736, q)
     nt(g); return g
 def bucket(k): return shape(('bkt', k), 420, 420, lambda c: (c.arc(210, 190, 150, math.pi, 0), rgb(c, INK), c.set_line_width(26), c.stroke(), c.arc(210, 190, 150, math.pi, 0), rgb(c, (200, 200, 214)), c.set_line_width(11), c.stroke(), poly(c, [(50, 170), (370, 170), (330, 400), (90, 400)]), fill(c, (210, 210, 224), 1, INK, 13), poly(c, [(64, 236), (356, 236), (340, 336), (80, 336)]), fill(c, COLS[k], 1, INK, 8), c.save(), c.translate(210, 172), c.scale(1, .2), c.arc(0, 0, 160, 0, 7), c.restore(), fill(c, COLS[k], 1, INK, 12)))
 def roller(k): return shape(('rol', k), 330, 460, lambda c: (rrect(c, 20, 20, 250, 110, 26), fill(c, COLS[k], 1, INK, 13), c.move_to(270, 75), c.line_to(306, 75), c.line_to(306, 210), c.line_to(150, 210), c.line_to(150, 260), rgb(c, INK), c.set_line_width(30), c.stroke(), c.move_to(270, 75), c.line_to(306, 75), c.line_to(306, 210), c.line_to(150, 210), c.line_to(150, 260), rgb(c, (190, 190, 206)), c.set_line_width(13), c.stroke(), rrect(c, 122, 250, 56, 190, 20), fill(c, (230, 60, 60), 1, INK, 12)))
-def ctchigau(t, ev, arg): b = E(ev, 'b'); return C.white(C.cutin(t, TS(), 'M', [('それは…', 210, .20, .60, .05), ('違うわ！', 330, .60, .765, .5)], (255, 70, 160), (110, 10, 80), (255, 40, 140)), .5 * (1 - P(t, 0, .12)))
+def ctchigau(t, ev, arg): b = E(ev, 'b'); return C.white(C.cutin(t, TS(), 'M', [('それは…', 210, .20, .60, .05), ('違うわ！', 330, .60, .765, .75)], (255, 70, 160), (110, 10, 80), (255, 40, 140)), .5 * (1 - P(t, 0, .12)))
 def title35(t, ev, arg):
     g = S3.scene(W, H, [('p', -9)], t).copy(); C.speed(g, TS(), (255, 60, 160), .35, .5, .4); k = eo(P(t, 0, .35)); quad(g, cv2.resize(raw('mk1')[:, 260:1660], (840, 648)), [(x + 900 * (1 - k), y) for x, y in ((1230, 170), (1910, 100), (1890, 820), (1190, 860))], PK, 16)
     band(g, 110, 250, 40, BLK, .96, -10, 1260)
@@ -44,9 +45,9 @@ def koto(s, col=PK, w=1300):  # 証拠の弾（自作）
         x = w - 380; c.move_to(x, 24); c.curve_to(x + 190, 30, x + 310, 100, x + 356, 150); c.curve_to(x + 310, 200, x + 190, 270, x, 276); c.close_path(); gr = cairo.LinearGradient(0, 20, 0, 280); [gr.add_color_stop_rgb(p, *[v / 255 for v in q]) for p, q in ((0, (150, 110, 30)), (.3, (255, 246, 190)), (.6, (240, 186, 60)), (1, (96, 56, 10)))]; c.set_source(gr); c.fill_preserve(); rgb(c, INK); c.set_line_width(13); c.stroke()
         [(c.rectangle(q, 14, 34, 272), fill(c, (240, 186, 60), 1, INK, 9)) for q in (130, 196)]; rrect(c, 262, 70, w - 680, 160, 24); fill(c, BLK, .95, (255, 200, 230), 6)
     return shape(('koto', w), w, 300, f)
-def koto35(t, ev, arg):
-    n, s = arg.split('|')[:2]; g = lit('s3', t, .55); C.speed(g, TS(), PK, .4 * (1 - P(t, .3, .6)) + .08); e = eo(P(t, .02, .22)); x = lerp(-900, 980, e) + 14 * t; put(g, koto(s), x, 540, 1.12, -4); put(g, txt(s, 'gothic', 92, WHITE), x - 24, 548, 1.12, -4); bigt(g, 'コトダマ ゲット！', 960, 250, back(P(t, .3, .22)), 130, YEL, INK, 22, -3)
-    for i in range(3): on = i < int(n); put(g, shape(('kd35', on), 210, 80, lambda c, on=on: (c.move_to(12, 12), c.line_to(140, 12), c.curve_to(176, 16, 196, 34, 200, 40), c.curve_to(196, 46, 176, 64, 140, 68), c.line_to(12, 68), c.close_path(), fill(c, PK if on else (70, 60, 84), 1, INK, 9))), 720 + 240 * i, 820, back(P(t, .45, .2)) * (1 + .15 * math.exp(-max(0, t - .5) * 8) * (i == int(n) - 1)))
+def koto35(t, ev, arg):  # 証拠が3つ、そろう
+    g = lit('s3', t, .5); bigt(g, '証拠「コトダマ」', 960, 130, back(P(t, .05, .25)), 104, YEL, INK, 20, -2)
+    for i, s in enumerate(('本人の証言', '赤い血の映像', '色の実験')): e = eo(P(t, .1 + .45 * i, .3)); x = lerp(-900, 930 + 40 * i, e); y = 330 + i * 200; put(g, koto(s), x, y, .72, -2); put(g, txt(s, 'gothic', 92, WHITE), x - 16, y + 6, .72, -2)
     note(g, '※原作の証拠「コトダマ」のパロディです（絵は自作）'); cap(g); return g
 def dare35(t, ev, arg):
     a, b = E(ev, 'a'), E(ev, 'b'); g = dkbg(t, 's3', .55); head(g, '作者に 聞いた人たち', back(P(t, .05, .25)))
@@ -97,7 +98,7 @@ def hyou35(t, ev, arg):  # 同じ作戦
     if es[3] >= 0: slam(g, txt('同じ作戦！', 'gothic', 210, WHITE, (200, 10, 90), 34, (0, 0, 0)), 960, 520, P(es[3], 0, .2), -8)
     cap(g); return g
 # ---------- クライマックス推理（原作の遊びのパロディ）：マンガのコマを、うめる ----------
-def ctall35(t, ev, arg): a = E(ev, 'a'); return C.white(C.cutin(t, TS(), 'M', [('これが', 210, .20, .24, max(0, t - a) and t - a or 99), ('事件の', 210, .30, .60, (t - a + .35) if a >= 0 else 99), ('すべてよ！', 300, .60, .80, (t - a + .8) if a >= 0 else 99)], (255, 70, 160), (110, 10, 80), (255, 40, 140)), .5 * (1 - P(t, 0, .12)))
+def ctall35(t, ev, arg): return C.white(C.cutin(t, TS(), 'M', [('これが', 210, .20, .24, .1), ('事件の', 210, .30, .60, .55), ('すべてよ！', 300, .60, .80, 1.0)], (255, 70, 160), (110, 10, 80), (255, 40, 140)), .3 * (1 - P(t, 0, .12)))
 PAN = (((40, 90), (930, 60), (880, 520), (40, 500)), ((960, 60), (1880, 90), (1880, 500), (910, 520)), ((40, 530), (870, 550), (820, 1040), (40, 1040)), ((900, 550), (1880, 530), (1880, 1040), (850, 1040)))
 def climax35(t, ev, arg):
     ts = TS(); es = [E(ev, k) for k in 'abcd']; f = E(ev, 'e'); g = np.empty((H, W, 3), np.uint8); g[:] = (30, 14, 24); blend(g, dots((255, 30, 130), .18), -(ts * 14) % 46 - 46, -46)
@@ -109,7 +110,7 @@ def climax35(t, ev, arg):
         ch = spr30(who, em); 
         if i != 0: put(im, ch, w * (.84 if i != 2 else .20), h * .22, .62 if i != 3 else .72, 0, ay=0.)
         put(im, txt(s, fn, px, WHITE, {'r': (90, 0, 10), 'b': (20, 60, 170), 'p': (24, 6, 34)}[k], px // 6, (0, 0, 0)), w * (.40 if i in (1, 3) else .5 if i == 0 else .62), h * (.42 if i else .5), 1, -5)
-        S = np.float32(pts) - np.float32([x0, y0]); m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.int32(S)], 255, cv2.LINE_AA); s4 = np.dstack([im, m]); put(g, s4, cx, cy, (1 + .5 * (1 - eo(P(q, 0, .18)))), 0, cl(q * 9)); q > .15 and cv2.polylines(g, [np.int32(pts)], True, (WHITE if i < 3 else PK)[::-1], 12, cv2.LINE_AA)
+        S = np.float32(pts) - np.float32([x0, y0]); m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.int32(S)], 255, cv2.LINE_AA); s4 = np.dstack([im, m]); put(g, s4, cx, cy, (1 + (.12 if CALM else .5) * (1 - eo(P(q, 0, .18)))), 0, cl(q * 9)); q > .15 and cv2.polylines(g, [np.int32(pts)], True, (WHITE if i < 3 else PK)[::-1], 12, cv2.LINE_AA)
     if f >= 0: C.speed(g, ts, (255, 200, 230), .5 * (1 - P(f, .2, .5)), .72, .74); g = S3.shake(g, f, 20)
     put(g, txt('※原作の「クライマックス推理」のパロディです（絵は自作）', 'round', 27, WHITE, INK, 6), 14, 24, ax=0); return g
 # ---------- オチ ----------
@@ -121,7 +122,7 @@ def jam():
     return shape('jam35', 214, 150, f)
 def face35(g, e, x, y, s): put(g, spr30('Z', e), x, y, s, 0, ay=0.); put(g, jam(), x + (312.5 - 342.5) * s, y + (322 - 8) * s, s * .60)
 def ctjam(t, ev, arg):
-    a, b = E(ev, 'a'), E(ev, 'b'); ts = TS(); g = cv2.GaussianBlur(cv2.convertScaleAbs(S3.scene(W, H, [('p', -9)], t), alpha=.75), (0, 0), 6); x = 1120 + (7 * math.sin(ts * 55) if b >= 0 else 0); s = 1.5 + .25 * eo(P(a, 0, .3)) * (a >= 0); y = 30 - 90 * eo(P(a, 0, .3)) * (a >= 0) - (9 * abs(math.sin(ts * 8.2)) if b >= 0 else 0)
+    a, b = E(ev, 'a'), E(ev, 'b'); ts = TS(); g = cv2.GaussianBlur(cv2.convertScaleAbs(S3.scene(W, H, [('p', -9)], t), alpha=.75), (0, 0), 6); x = 1120 + (7 * math.sin(ts * 55) if b >= 0 else 0); s = 1.5 + .25 * eo(P(a, 0, .3)) * (a >= 0); y = 30 - 90 * eo(P(a, 0, .3)) * (a >= 0) - ((4 if CALM else 9) * abs(math.sin(ts * (5 if CALM else 8.2))) if b >= 0 else 0)
     face35(g, 'panic' if b >= 0 else 'shock' if a >= 0 else 'happy', x, y, s); put(g, spr30('M', 'jito'), 330, 260, 1.05, 0, ay=0.)
     if a >= 0 and b < 0: k = 360 * eo(P(a, 0, .3)); [cv2.ellipse(g, (int(x - 30 * s), int(y + 322 * s)), (170, 128), -90, 0, k, col, lw, cv2.LINE_AA) for col, lw in (((255, 255, 255), 26), ((40, 30, 235), 14))]; bigt(g, 'ついてる', 1620, 480, back(P(a, .2, .2)), 130, YEL, INK, 24, 5)
     if b >= 0: put(g, txt('ジャムが 合うのだ！！', 'pop', 170, WHITE, (170, 10, 70), 30, (0, 0, 0)), 960, 900, back(P(b, .1, .2)), -4)

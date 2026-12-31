@@ -17,14 +17,14 @@ def ctgen(t, ev, arg):  # 実験の部屋。ev: 色=変わった時刻
     if fin_ and not k: g = cv2.convertScaleAbs(g, alpha=.52)
     if k == 'p': speed(g, ts, (255, 60, 160), .30 + .3 * math.exp(-u * 3), .5, .36)
     # 人物：右下＝ずんだもん、左下＝めたん
-    ez = {'p': 'think', 'r': 'scared', 'b': 'laugh', 'g': 'banzai', None: 'think'}[k] if not fin_ else ('banzai' if k == 'p' else 'think'); ez = it['ex'] if it['who'] == 'Z' else ('happy' if ez == 'laugh' else ez); em = it['ex'] if it['who'] == 'M' else {'r': 'serious', 'b': 'smile', 'g': 'jito', 'p': 'smile', None: 'point'}[k]; ez = 'happy' if ez == 'laugh' else ez
+    ez = {'p': 'think', 'r': 'scared', 'b': 'hip', 'g': 'happy', None: 'think'}[k] if not fin_ else ('banzai' if k == 'p' else 'think'); ez = it['ex'] if it['who'] == 'Z' else ('happy' if ez == 'laugh' else ez); em = it['ex'] if it['who'] == 'M' else {'r': 'serious', 'b': 'smile', 'g': 'jito', 'p': 'smile', None: 'point'}[k]; ez = 'happy' if ez == 'laugh' else ez
     zx = 850 + (5 * math.sin(ts * 50) if k == 'r' and it['who'] == 'Z' else 0); zy = 905; big_ = 1
-    if k == 'g' and z >= 0: p = eio(P(z, .1, .5)); zx = lerp(850, 600, p); zy = lerp(905, 830, p) - 60 * abs(math.sin(z * 7)) * (z < 2.6); 
+    if k == 'g' and z >= 0: p = eio(P(z, .1, .5)); zx = lerp(850, 760, p); zy = lerp(905, 860, p)
     stand(g, 'M', em, 200, 885, .62); stand(g, 'Z', ez, zx, zy, .64)
     if k == 'b' and y >= 0: qq = back(P(y, 0, .25)); put(g, bucket('b'), 385, 1180 - 700 * (1 - eo(P(y, 0, .22))), .60, -12); put(g, roller('b'), 640, 1030, .62 * qq, 18 + 6 * math.sin(ts * 5)); 
     g = S3.shake(g, u)
     if fin_:
-        if k == 'p': lab(g, 'p', back(P(u, 0, .2)), '正解は…'); ptxt(g, word('ピンク！', 272, WHITE, (24, 6, 34)), VW / 2 + 10, 690, inn(u), 10, 0, -6); q_ > .05 and (band(g, 1385, 1660, 36, BLK, .95), stripes(g, 1660, 1688, 36, PK), stripes(g, 1357, 1385, 36, PK), put(g, txt('重すぎない^でも 事件に 見える', 'gothic', 92, YEL), VW / 2, 1508, back(P(q_, .05, .2)), -1.9))
+        if k == 'p': lab(g, 'p', back(P(u, 0, .2)), '正解は…'); ptxt(g, word('ピンク！', 272, WHITE, (24, 6, 34)), VW / 2 + 10, 690, inn(u), 10, 0, -6); it['who'] == 'T' and (band(g, 1385, 1660, 36, BLK, .95), stripes(g, 1660, 1688, 36, PK), stripes(g, 1357, 1385, 36, PK), put(g, txt('重すぎない^でも 事件に 見える', 'gothic', 92, YEL), VW / 2, 1508, back(P(q_, .02, .2)), -1.9))
         else: hdr(g, 'ぎりぎり ちょうどいい', 1, YEL, 92); put(g, txt('？', 'gothic', 420, YEL, INK, 40, (0, 0, 0)), VW / 2, 640, 1 + .05 * math.sin(ts * 9), 6 * math.sin(ts * 5))
     elif it['i'] == 0: hdr(g, 'ダンガンロンパの血', 1, WHITE, 106); ptxt(g, word('なぜ', 220, WHITE, (24, 6, 34)), 340, 545, inn(t - .75) if t > .75 else 0, 10, 0, -6); ptxt(g, word('ピンク？', 262, YEL, (24, 6, 34)), VW / 2 + 10, 775, inn(t - .95) if t > .95 else 0, 10, 0, -6)
     else: lab(g, k, back(P(u, 0, .2))) if k != 'p' else hdr(g, '色だけ 変えてみる', 1, YEL, 104)
@@ -36,7 +36,9 @@ def pic(k):  # 見くらべ用の小さい部屋
     return memo(('pic35', k), lambda: cv2.resize(S3.scene(VW, VH, [(k, 0)], 3., 0)[190:1170], (540, 490), interpolation=cv2.INTER_AREA))
 def cttry(t, ev, arg):
     a = E(ev, 'a'); g = court(t, 1.2, .55); quad(g, cut('s0', (0, 0, 1, 1), 960, 540), [(40, 380), (1050, 320), (1040, 880), (60, 930)]); hdr(g, '作った人たちも…', back(P(t + .1, 0, .2)), WHITE, 108)
-    if a >= 0: ptxt(g, word('青', 330, (90, 170, 255), (10, 10, 50), (40, 120, 255)), 260, 1090, inn(a), 10, 0, -6); big(g, 'を 試した！', 710, 1120, back(P(a, .12, .2)), 130, YEL)
+    b_ = E(ev, 'b')
+    if b_ >= 0: hdr(g, '試した 結果…', 1, YEL, 112); put(g, txt('ペンキっぽい', 'pop', 176, WHITE, (20, 60, 170), 28, (0, 0, 0)), VW / 2, 1110, back(P(b_, 0, .22)), -4)
+    elif a >= 0: ptxt(g, word('青', 330, (90, 170, 255), (10, 10, 50), (40, 120, 255)), 260, 1090, inn(a), 10, 0, -6); big(g, 'を 試した！', 710, 1120, back(P(a, .12, .2)), 130, YEL)
     return g
 def ct2way(t, ev, arg):
     a, b = E(ev, 'a'), E(ev, 'b'); g = court(t, 1.8, .5); hdr(g, '試した 結果', back(P(t + .1, 0, .2)), YEL, 116)
@@ -65,7 +67,7 @@ def beans():  # 口のまわりの、緑
         for x, y, q in BL[:4]: [(c.arc(x + r.uniform(-.6, .6) * q, y + r.uniform(-.6, .6) * q, 3.6, 0, 7), fill(c, (106, 160, 34))) for _ in range(5)]; c.arc(x - q * .35, y - q * .4, q * .2, 0, 7); fill(c, WHITE, .8)
     return shape('beans', 214, 150, f)
 def ctkuchi(t, ev, arg):  # 犯人は…
-    a, b = E(ev, 'a'), E(ev, 'b'); ts = TS(); g = S3.scene(VW, VH, [('g', -9)], t); g = cv2.GaussianBlur(cv2.convertScaleAbs(g, alpha=.62), (0, 0), 6); g0 = g[1500:].copy(); it = cur(); e = 'panic' if b >= 0 else 'shock' if a >= 0 else 'happy'; s = 1.42 + .16 * eo(P(a, 0, .3)) * (a >= 0); x = 690 + (7 * math.sin(ts * 55) if b >= 0 else 0); y = 290 - (9 * abs(math.sin(ts * 8.2)) if talking('Z') else 0)
+    a, b = E(ev, 'a'), E(ev, 'b'); ts = TS(); g = S3.scene(VW, VH, [('g', -9)], t); g = cv2.GaussianBlur(cv2.convertScaleAbs(g, alpha=.62), (0, 0), 6); g0 = g[1500:].copy(); it = cur(); e = 'panic' if b >= 0 else 'shock' if a >= 0 else 'happy'; s = 1.42 + .16 * eo(P(a, 0, .3)) * (a >= 0); x = 690 + (7 * math.sin(ts * 55) if b >= 0 else 0); y = 290 - ((4 if CALM else 9) * abs(math.sin(ts * (5 if CALM else 8.2))) if talking('Z') else 0)
     put(g, spr('Z', e), x, y, s, 0, ay=0.); MX, MY = MOUTH; put(g, beans(), x + (MX - 342.5) * s, y + (MY - 8) * s, s * .60); stand(g, 'M', 'jito', 170, 850, .66); g[1500:] = g0
     hdr(g, 'その 緑は…？' if b < 0 else '犯人は ずんだもん', 1, YEL if b < 0 else (255, 70, 90), 116)
     if a >= 0 and b < 0: cv2.ellipse(g, (int(x + (MX - 342.5) * s), int(y + MY * s)), (138, 104), -90, 0, 360 * eo(P(a, 0, .3)), (255, 255, 255), 24, cv2.LINE_AA); cv2.ellipse(g, (int(x + (MX - 342.5) * s), int(y + MY * s)), (138, 104), -90, 0, 360 * eo(P(a, 0, .3)), (40, 30, 235), 13, cv2.LINE_AA); big(g, 'わたしの ずんだもち', VW / 2, 1225, back(P(a, .5, .2)), 96, WHITE)
