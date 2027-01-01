@@ -470,3 +470,7 @@
 - 1/1 9:02 の RSS：血の色ショート 1,440/43、血の長尺 217/4、P4 ウラ話3選 670/3、裁判の曲ショート 1,394/34、P4 雨の日 324/5、体験版 3,357/60、サンズ 1,950/42
 - 12月のアンダーテール動画は海外でとても伸びている（「What If Undertale Looked Like This」4,579,949回・登録664人、「Asgore's Attack Originally Looked Like THIS」1,114,669回・2日。「最初はこうだった」「もし〜だったら」の型）。日本語は「UNDERTALE FAN ANIMATION 第1話」1,152,195回。vidIQ 残り25
 - **1/1 14:32 18:00分は予約ずみ。二度上げない**：https://www.youtube.com/watch?v=QSrZ997twnE 、postId 180526df-6dcf-474a-a17a-b8f449ebe3d1。vidIQの枠は今日の分を使い切り、17:00に3本もどる。残りは 17:02 に長尺→20:00のショート
+- **1/1 17:06 3本とも予約ずみ。二度上げない**：
+  - 19:00 長尺 https://www.youtube.com/watch?v=Qd3E3jHF7k4 、postId f283f9e8-2f9a-4ac1-8cff-843ceabbdc6d（2回目・約1分で成功）
+  - 20:00 ショート https://www.youtube.com/watch?v=Y1rm108NIAo 、postId 7938b2a3-6f83-469c-ab0a-0a5b23c82646（概要欄に長尺のURL入り）
+  - 枠の残り1（1/2 17:00に3本もどる）。20:05 に公開と長尺のサムネを確認。ユーザーへのお願い：ショート2本の「関連動画」に長尺を設定
