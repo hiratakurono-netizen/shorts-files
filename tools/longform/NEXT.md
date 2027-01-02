@@ -512,3 +512,8 @@
 - **1/2 17:04 3本とも予約ずみ（枠は使い切り。次は 1/3 17:00）**：18:00 https://www.youtube.com/watch?v=squPq0av1ok ／ 19:00 https://www.youtube.com/watch?v=4MkVpV_FncQ ／ 20:00 https://www.youtube.com/watch?v=sabuu9_JqPM 。20:05 の確認も予約（trig_01Kb5L5Uyfagx2JxxZ1gEZ7x）
   - 1/3 の 18:00 分は、17:00前の枠が無いので 17:02 に3本まとめて上げる
   - draft_get では scheduledFor が空に見える → publish の直前に publishAt を draft_update で入れ直してから publish する
+- **1/2 20:06 の確認**：3本とも公開ずみ（oEmbed 200）。長尺のサムネも正しい。古い版 GjdeBT4pwIU は非公開（403）のまま
+  - デルタルーンのショート squPq0av1ok：2時間6分で 717回・高評価14（1.95%）。きのうの「にがす」は約2時間半で 710・15 → 同じくらいの出だし
+  - デルタルーン長尺 4MkVpV_FncQ：1時間6分で 1・0 ／ DRショート sabuu9_JqPM：公開直後 3・0
+  - UT長尺 Qd3E3jHF7k4：8（1/2 9:01）→ 131・4（20:06）と動き出した。DR血の色ショート 3,263・121、DR血の長尺 1,474・13
+  - **1/3 の題材は、朝9:01に、この3本の伸びを見て決める**（寸劇なしの短い型が効いたか：ショート26秒・35秒）
