@@ -33,7 +33,7 @@ def ctjin(t, ev, arg):  # ずんだもん模型
         bx, by = x + (SX + 70 - 342.5) * s, y
         for i, (tx, ty, gx, gy, w_) in enumerate(((845, 560, 96, 470, 'ずんだ'), (868, 800, 96, 560, 'もち'), (800, 1030, 90, 655, 'えだまめ'))): q = back(P(o, .45 + .3 * i, .22)); q > 0 and (cv2.line(g, (int(tx - 60), int(ty)), (int(x + (SX + gx - 342.5) * s), int(y + gy * s)), INK[::-1], 16, cv2.LINE_AA), cv2.line(g, (int(tx - 60), int(ty)), (int(x + (SX + gx - 342.5) * s), int(y + gy * s)), (255, 255, 255), 7, cv2.LINE_AA), tagl(g, w_, tx, ty, q, (90, 160, 40), 64, 0))
     stand(g, 'M', it['ex'] if not z else it['em'], 175, 900, .55)
-    hdr(g, '実験1 人体模型', 1, WHITE, 112)
+    hdr(g, '最初の案 人体模型', 1, WHITE, 112)
     if b >= 0: cv2.convertScaleAbs(g, g, alpha=.72); slam(g, txt('ボツ！', 'gothic', 330, WHITE, (210, 16, 40), 54, (0, 0, 0)), VW / 2, 760, P(b, 0, .22), -12)
     note(g, OWN); return g
 def ctkuro(t, ev, arg):  # クロとシロ
@@ -53,7 +53,7 @@ def cthan(t, ev, arg):  # 半分ずつ
     if k > 0: d = lab(t, (58, 20, 74), (84, 26, 92)); x0 = int(lerp(VW, 545, k)); g[:, x0:] = d[:, x0:]; cv2.line(g, (x0, 0), (x0, VH), INK[::-1], 14)
     x, y, s = 569, 285, 1.10; im = split(it['ex'] if z else 'happy', 'smug', 1.) if k > .6 else spr('Z', it['ex'] if z else 'normal'); put(g, im, x - .5, y, s, 0, ay=0.)
     if h >= 0: tagl(g, 'かわいい', 205, 1160, back(P(h, .55, .22)), (255, 120, 170), 84); tagl(g, 'ざんこく', 880, 1160, back(P(h, .8, .22)), (120, 20, 60), 84)
-    hdr(g, '実験2 半分ずつ', 1, WHITE, 112); note(g, OWN); return g
+    hdr(g, '半分ずつに すると…', 1, WHITE, 112); note(g, OWN); return g
 def ct5(t, ev, arg):  # 5分後
     a = E(ev, 'a'); g = court(t, 2.2, .5)
     if a < 0:

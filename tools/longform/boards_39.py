@@ -163,7 +163,7 @@ def ctqa(t, ev, arg):
     for k, tx, y, e in rows:
         if e < 0 or not tx: continue
         q = back(P(e, 0, .3)); cv2.rectangle(s, (70, y - 56), (182, y + 56), ((90, 70, 200) if k == 'A' else (190, 120, 50)), -1); big(s, k, 126, y, 92, 1, WHITE, sw=0); im = dtx(tx, 104 if k == 'A' else 80, YL if k == 'A' else WHITE, 5, YL, (10, 6, 20), 8); put(s, im, 210 + im.shape[1] / 2, y, q)
-    if d >= 0: s[120:] = cv2.convertScaleAbs(s[120:], alpha=1 - P(d, 0, .4)); big(s, 'ゴールに たどりつくことよりも', PW / 2, 300, 78, P(d, .3, .4) and 1, WHITE, lim=1180); d > 1.5 and big(s, '大切なことは あります', PW / 2, 440, 104, back(P(d, 1.5, .35)), YL, (90, 30, 90), 14, 0, 1180)
+    if d >= 0: s[120:] = cv2.convertScaleAbs(s[120:], alpha=1 - P(d, 0, .4)); big(s, 'ゴールに たどりつくことよりも', PW / 2, 300, 78, P(d, .1, .3) and 1, WHITE, lim=1180); d > 1.9 and big(s, '大切なことは あります', PW / 2, 440, 104, back(P(d, 1.9, .35)), YL, (90, 30, 90), 14, 0, 1180)
     pane(g, s); return g
 def ctmichi(t, ev, arg):  # 道は分かれても、最後は1つ
     a, b = E(ev, 'a'), E(ev, 'b'); ts = TS(); g = base(t); s = scene((22, 16, 44)); k = eio(P(t, .2, 1.6)); P0, P1 = (130, 380), (1090, 380)

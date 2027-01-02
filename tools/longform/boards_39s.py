@@ -12,7 +12,7 @@ def swin(g, y=1090, h=320, px=88):
     if steal() and nm == 'Z' and it['text']: a = dtx('ずんだも', 40, (20, 16, 24), 2); blend(g, _w(a.shape[1] + 20, 62), 70, y - 34); blend(g, a, 80, y - 34 + 31 - a.shape[0] / 2)
 def _w(w, h): return U9._w37(w, h, ZG, 40, ZG)
 def steal(): return STEAL >= 0 and cur()['i'] >= STEAL
-STEAL = 12
+STEAL = -1
 def duo(g, y=1040, z=5, hd=84, xs=(290, 790), a=1.): it = cur(); stand(g, 'M', it['em'], xs[0], y, z, 0, hd); stand(g, 'Z', it['ez'], xs[1], y, z, 1, hd)
 def pan(g, n, y, h, t, a=(.5, .5, 1.), b=(.5, .5, 1.06), col=WHITE, w=1008, k0=1.): k = eio(cl(t / 5)); im = view(off(n), w - 36, h - 36, *[lerp(u, v, k) for u, v in zip(a, b)]); im = cv2.convertScaleAbs(im, alpha=k0) if k0 != 1 else im; put(g, frame_(im, col), VW / 2, y + h / 2)
 def ctut(t, ev, arg):  # UNDERTALE → DELTARUNE
@@ -66,8 +66,5 @@ def ctmet(t, ev, arg):  # めたん → たんめ□ → ずんだもんの「�
     stand(g, 'M', cur()['em'], 160 + 130 * (1 - k), 1040, 4, 0, 84); stand(g, 'Z', cur()['ez'], 920 - 130 * (1 - k), 1040, 4, 1, 84)
     swin(g); crs(g, '※文字の順番だけを 変えています'); return g
 def ctlast(t, ev, arg):
-    g = base(t); u = (t - .5) % 2.6; hdr(g, 'コメントで 教えてね', back(P(t + .1, 0, .2)), YL); k = int((t - .5) // 2.6) % 2 if t > .5 else 0; S_ = ('あなたのなまえ', 'なまえのあなた'); a, b = S_[k], S_[1 - k]; cols = HUE
-    m = amap(S_[0], S_[1]); c2 = [None] * 7
-    for i, j in enumerate(m): c2[j] = cols[i]
-    tiles(g, a, b, u if t > .5 else -1, VW / 2, 390, 130, 146, cols if k == 0 else c2, dur=1.0, lag=.05, arc=.55); duo(g, 950); lab(g, 'デルタルーン誕生の話は 長い動画で', VW / 2, 1012, back(P(t, 1.0, .25)), (200, 190, 230), 54, 8); swin(g); crs(g); return g
+    g = base(t); hdr(g, 'あなたの 名前は？', back(P(t + .1, 0, .2)), YL); tiles(g, ZN, DN, t - 1.0, VW / 2, 420, 180, 204, (ZG, HUE[5], HUE[2], HUE[8], HUE[7]), dur=1.0, lag=.08); duo(g, 950); lab(g, 'デルタルーン誕生の話は 長い動画で', VW / 2, 1012, back(P(t, .8, .25)), (200, 190, 230), 54, 8); swin(g); crs(g); return g
 B = {k: v for k, v in list(globals().items()) if k[:2] == 'ct' and callable(v)}
