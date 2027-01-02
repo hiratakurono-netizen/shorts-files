@@ -509,3 +509,6 @@
   - 古い版の YouTube 動画 GjdeBT4pwIU は、公開予約を取り消して非公開のまま（消していない）。18:01 に公開されていないか oEmbed で確かめる
   - 実測：ショート1分16.2行・間0.73秒／長尺1分14.3行・間0.72秒／DRショート1分15.4行・間0.66秒、声6.9モーラ/秒
   - 下書きの media を差し替えると、公開時刻が消える → 必ず publishAt を入れ直す
+- **1/2 17:04 3本とも予約ずみ（枠は使い切り。次は 1/3 17:00）**：18:00 https://www.youtube.com/watch?v=squPq0av1ok ／ 19:00 https://www.youtube.com/watch?v=4MkVpV_FncQ ／ 20:00 https://www.youtube.com/watch?v=sabuu9_JqPM 。20:05 の確認も予約（trig_01Kb5L5Uyfagx2JxxZ1gEZ7x）
+  - 1/3 の 18:00 分は、17:00前の枠が無いので 17:02 に3本まとめて上げる
+  - draft_get では scheduledFor が空に見える → publish の直前に publishAt を draft_update で入れ直してから publish する
